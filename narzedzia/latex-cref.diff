@@ -1,0 +1,509 @@
+diff --git a/paper/preamble.tex b/paper/preamble.tex
+index 96b73a2..20f9d2f 100644
+--- a/paper/preamble.tex
++++ b/paper/preamble.tex
+@@ -4,6 +4,10 @@
+ \usepackage{amstext}
+ \usepackage{amsthm}
+ \usepackage{amssymb}
++% cleveref after amsthm and before \newtheorem, so that theorem types with a
++% shared counter (thm, lem, prop, ...) are told apart by \cref. nosort: lists
++% keep the order in which the labels are given.
++\usepackage[capitalise,noabbrev,nosort]{cleveref}
+ 
+ \makeatletter
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Textclass specific LaTeX commands.
+@@ -33,6 +37,19 @@
+   \providecommand{\lemmaname}{Lemma}
+   \providecommand{\propositionname}{Proposition}
+ \providecommand{\theoremname}{Theorem}
++% \cref names. The formats use an ordinary (breakable) space between name and
++% number, as the former "Lemma \ref{...}" did; cleveref's default is a tie.
++\newcommand{\setcrefname}[3]{%
++  \crefname{#1}{#2}{#3}\Crefname{#1}{#2}{#3}%
++  \crefformat{#1}{#2 ##2##1##3}\Crefformat{#1}{#2 ##2##1##3}%
++  \crefmultiformat{#1}{#3 ##2##1##3}{ and ##2##1##3}{, ##2##1##3}{ and ##2##1##3}%
++  \Crefmultiformat{#1}{#3 ##2##1##3}{ and ##2##1##3}{, ##2##1##3}{ and ##2##1##3}}
++\setcrefname{thm}{Theorem}{Theorems}
++\setcrefname{cor}{Corollary}{Corollaries}
++\setcrefname{defn}{Definition}{Definitions}
++\setcrefname{prop}{Proposition}{Propositions}
++\setcrefname{lem}{Lemma}{Lemmas}
++\setcrefname{section}{Section}{Sections}
+ 
+ % DAG notes: every \label that is a tex_label of a node in workflow/DAG.yaml
+ % gets a margin note "ID · math_status", plus a line "Lean: formal.status" when the
+diff --git a/paper/sections/equality.tex b/paper/sections/equality.tex
+index 27e8e3d..7a4c3f1 100644
+--- a/paper/sections/equality.tex
++++ b/paper/sections/equality.tex
+@@ -2,7 +2,7 @@
+ \label{sec: equality}
+ 
+ In this section we characterize the ideals for which the inequalities
+-of Theorem \ref{thm: main} become equalities. Throughout, $\overline{\aa}$
++of \cref{thm: main} become equalities. Throughout, $\overline{\aa}$
+ denotes the integral closure of an ideal $\aa$. For a valuation $v$ on $R$
+ with values in $\zz\cup\{\infty\}$ and an ideal $\aa$ we write
+ $v\left(\aa\right):=\min_{x\in\aa}v\left(x\right)$, and for ideals $\aa_{1},\ldots,\aa_{r}$
+@@ -73,11 +73,11 @@ $R$ and let $n\geqslant1$. For an ideal $\bb$ of $R$,
+ Moreover, $\mathcal{W}\neq\emptyset$.
+ \end{prop}
+ \begin{proof}
+-By Lemma \ref{lem: values on m-primary ideals} 1)--2), $v\left(I^{n}\right)=n\,v\left(I\right)<\infty$
++By \cref{lem: values on m-primary ideals} 1)--2), $v\left(I^{n}\right)=n\,v\left(I\right)<\infty$
+ for $v\in\mathcal{W}$, and $I^{n}$ is $\mm$-primary; replacing $I$
+ by $I^{n}$ we may assume $n=1$. It suffices to show that an element $x\in R$
+ lies in $\overline{I}$ if and only if $v\left(x\right)\geqslant v\left(I\right)$
+-for all $v\in\mathcal{W}$. The implication ``only if'' is Lemma \ref{lem: values on m-primary ideals} 3).
++for all $v\in\mathcal{W}$. The implication ``only if'' is \cref{lem: values on m-primary ideals} 3).
+ Conversely, assume the inequalities. By \cite[Thm. 6.8.3]{HS06a} it
+ suffices to show that $x\in IV$ for every minimal prime ideal $\mathfrak{p}$
+ of $R$ and every discrete valuation ring $V$ of rank one between $R/\mathfrak{p}$
+@@ -98,7 +98,7 @@ $I=\mm$ and $\bb=R$, some $v\in\mathcal{W}$ satisfies $0=v\left(R\right)<v\left(
+ in particular $\mathcal{W}\neq\emptyset$.
+ \end{proof}
+ By Rees's theory \cite[Ch. 10]{HS06a}, a finite subset of $\mathcal{W}$,
+-the Rees valuations of $I$, already suffices in Proposition \ref{prop: valuative criterion};
++the Rees valuations of $I$, already suffices in \cref{prop: valuative criterion};
+ we shall not need this.
+ \begin{prop}[{\cite[Prop. 2.10]{MRS89}}]
+ \label{prop: proj equiv gives proportional values}Let $\aa,\bb$ be
+@@ -109,9 +109,9 @@ $v\left(\aa\right),v\left(\bb\right)<\infty$; in particular for every
+ $v\in\mathcal{W}$.
+ \end{prop}
+ \begin{proof}
+-By Lemma \ref{lem: values on m-primary ideals} 1) and 3),
++By \cref{lem: values on m-primary ideals} 1) and 3),
+ $\alpha\,v\left(\aa\right)=v\left(\aa^{\alpha}\right)=v\left(\overline{\aa^{\alpha}}\right)=v\left(\overline{\bb^{\beta}}\right)=\beta\,v\left(\bb\right)$.
+-The last assertion follows from Lemma \ref{lem: values on m-primary ideals} 2).
++The last assertion follows from \cref{lem: values on m-primary ideals} 2).
+ \end{proof}
+ 
+ % LEM-05: przepisany na zbior W (DECISIONS 2026-10-27), math_status candidate.
+@@ -124,13 +124,13 @@ integers $\alpha,\beta$ with $\alpha c=\beta$ we have $\overline{\aa^{\alpha}}=\
+ In particular $\aa\sim\bb$.
+ \end{lem}
+ \begin{proof}
+-By Proposition \ref{prop: valuative criterion} there is some $v\in\mathcal{W}$,
++By \cref{prop: valuative criterion} there is some $v\in\mathcal{W}$,
+ and $v\left(\aa\right),v\left(\bb\right)$ are positive integers by
+-Lemma \ref{lem: values on m-primary ideals} 2); hence $c=v\left(\aa\right)/v\left(\bb\right)\in\qq_{>0}$.
++\cref{lem: values on m-primary ideals} 2); hence $c=v\left(\aa\right)/v\left(\bb\right)\in\qq_{>0}$.
+ Let $\alpha,\beta$ be positive integers with $\alpha c=\beta$. For every $v\in\mathcal{W}$,
+-Lemma \ref{lem: values on m-primary ideals} 1) gives
++\cref{lem: values on m-primary ideals} 1) gives
+ $v\left(\aa^{\alpha}\right)=\alpha c\,v\left(\bb\right)=\beta\,v\left(\bb\right)$,
+-so Proposition \ref{prop: valuative criterion} yields
++so \cref{prop: valuative criterion} yields
+ $\aa^{\alpha}\subseteq\overline{\bb^{\beta}}$ and, symmetrically,
+ $\bb^{\beta}\subseteq\overline{\aa^{\alpha}}$. Since integral closure is
+ monotone and idempotent, $\overline{\aa^{\alpha}}=\overline{\bb^{\beta}}$.
+@@ -201,8 +201,7 @@ $c\neq q$.
+ % LEM-02: math_status verified (workflow/reviews/LEM-02-verifier-2.md), relatywnie do EXT-06.
+ \begin{lem}
+ \label{lem: equality reduction}Let $\eta$ be the function associated
+-with $\mm$-primary ideals $\aa_{1},\ldots,\aa_{r}$ as in Definition
+-\ref{def: eta} and let $\psi\in\left\{ \eta,\overline{\eta}\right\} $.
++with $\mm$-primary ideals $\aa_{1},\ldots,\aa_{r}$ as in \cref{def: eta} and let $\psi\in\left\{ \eta,\overline{\eta}\right\} $.
+ Let $p,q\in\rr_{\geqslant0}^{r}$ be such that $p\preccurlyeq q$ and $p$
+ is not a permutation of $q$. If $\psi_{\mathrm{sym}}\left(p\right)=\psi_{\mathrm{sym}}\left(q\right)$,
+ then there exists a transposition $\tau=\left(i\,j\right)$ with $q_{i}\neq q_{j}$
+@@ -213,11 +212,10 @@ such that for every permutation $\sigma$ of $1,\ldots,r$,
+ \end{lem}
+ \begin{proof}
+ Put $F:=\psi_{\mathrm{sym}}$. The function $\psi$ is convex on $\rr_{\geqslant0}^{r}$:
+-for $\eta$ this is Proposition \ref{prop: properties of eta}\ref{enu: 3},
+-and for $\overline{\eta}$ it follows from sublinearity (Proposition
+-\ref{prop: properties of eta}\ref{enu: 2}): $\overline{\eta}\left(\theta x+\left(1-\theta\right)y\right)\leqslant\overline{\eta}\left(\theta x\right)+\overline{\eta}\left(\left(1-\theta\right)y\right)=\theta\overline{\eta}\left(x\right)+\left(1-\theta\right)\overline{\eta}\left(y\right)$
++for $\eta$ this is \cref{prop: properties of eta}\ref{enu: 3},
++and for $\overline{\eta}$ it follows from sublinearity (\cref{prop: properties of eta}\ref{enu: 2}): $\overline{\eta}\left(\theta x+\left(1-\theta\right)y\right)\leqslant\overline{\eta}\left(\theta x\right)+\overline{\eta}\left(\left(1-\theta\right)y\right)=\theta\overline{\eta}\left(x\right)+\left(1-\theta\right)\overline{\eta}\left(y\right)$
+ for $\theta\in\left[0,1\right]$. Consequently $F$ is convex and symmetric,
+-hence Schur-convex by Corollary \ref{cor: eta symmetrization}.
++hence Schur-convex by \cref{cor: eta symmetrization}.
+ 
+ We first reduce to the case where both $p$ and $q$ are nonincreasing.
+ Let $\alpha,\rho$ be permutations (not necessarily equal) such that
+@@ -235,7 +233,7 @@ as $\sigma$ runs over all permutations so does $\rho\sigma$, hence \eqref{eq: eq
+ holds for $q$ and $\tau$. Thus we may assume that $p$ and $q$ are nonincreasing.
+ Then $p\neq q$, because $p$ is not a permutation of $q$.
+ 
+-By Lemma \ref{lem: T-transforms} there exist a transposition $\tau=\left(i\,j\right)$
++By \cref{lem: T-transforms} there exist a transposition $\tau=\left(i\,j\right)$
+ with $q_{i}>q_{j}$ and $\lambda\in\left(0,1\right)$ such that $c:=\lambda q+\left(1-\lambda\right)\tau q$
+ satisfies $p\preccurlyeq c\preccurlyeq q$. Schur-convexity gives $F\left(p\right)\leqslant F\left(c\right)\leqslant F\left(q\right)$,
+ so $F\left(c\right)=F\left(q\right)$ by the hypothesis.
+@@ -272,7 +270,7 @@ $\psi$, not its strict convexity, is needed.
+ 
+ For $x,y\in\rr^{r}$ we write $\left\langle x,y\right\rangle :=\sum_{k}x_{k}y_{k}$.
+ The following elementary lemma is the only place where the root version
+-of the equality characterization (Theorem \ref{thm: equality root}) goes
++of the equality characterization (\cref{thm: equality root}) goes
+ beyond the case $r=2$.
+ % LEM-03: math_status verified (workflow/reviews/LEM-03-verifier.md).
+ \begin{lem}
+@@ -337,7 +335,7 @@ again yields $w_{a}=0$ for all $a$.
+ 
+ In both cases $x_{a}Y=y_{a}X$ for all $a$, so $x=\frac{X}{Y}y$.
+ \end{proof}
+-We can now characterize the equality in Theorem \ref{thm: main}.
++We can now characterize the equality in \cref{thm: main}.
+ We begin with the version with roots; the version without roots will
+ then follow from it.
+ % THM-03: math_status candidate; dowod sformalizowany (lean/Muirhead/THM03.lean).
+@@ -359,17 +357,17 @@ for all $p,q\in\rr_{\geqslant0}^{r}$ with $p\preccurlyeq q$;
+ \begin{proof}
+ For $x\in\zz_{\geqslant0}^{r}$ write $I_{x}:=\aa_{1}^{x_{1}}\cdots\aa_{r}^{x_{r}}$;
+ if $x\neq0$ this ideal is $\mm$-primary, and $\overline{\eta}\left(x\right)=\sqrt[d]{e\left(I_{x}\right)}$
+-by Proposition \ref{prop: properties of eta}\ref{enu: 1}. Recall that
++by \cref{prop: properties of eta}\ref{enu: 1}. Recall that
+ $\overline{\eta}$ is continuous and homogeneous of degree one on $\rr_{\geqslant0}^{r}$.
+ Recall the set $\mathcal{W}$ of all valuations on $R$ which are nonnegative
+-on $R$ and satisfy $0<v\left(\mm\right)<\infty$. By Proposition \ref{prop: valuative criterion}
+-and Lemma \ref{lem: values on m-primary ideals},
++on $R$ and satisfy $0<v\left(\mm\right)<\infty$. By \cref{prop: valuative criterion}
++and \cref{lem: values on m-primary ideals},
+ $\mathcal{W}$ is nonempty and $v\left(\aa\right)\in\zz_{>0}^{r}$,
+ $v\left(I_{x}\right)=\left\langle x,v\left(\aa\right)\right\rangle $
+ for every $v\in\mathcal{W}$ and $x\in\zz_{\geqslant0}^{r}$.
+ 
+ $\left(1\right)\Rightarrow\left(3\right)$. Let $p,q$ be as in (1). By
+-Lemma \ref{lem: equality reduction} for $\psi=\overline{\eta}$ there is
++\cref{lem: equality reduction} for $\psi=\overline{\eta}$ there is
+ a transposition $\tau=\left(i\,j\right)$ with $q_{i}\neq q_{j}$ such
+ that \eqref{eq: equality on segment} holds for every permutation $\sigma$.
+ Note that $q\neq0$, for otherwise $p\preccurlyeq q$ would force $p=q=0$.
+@@ -379,18 +377,17 @@ reads
+ \[
+ \sqrt[d]{e\left(A_{\sigma}B_{\sigma}\right)}=\overline{\eta}\left(q_{\sigma}+\left(\tau q\right)_{\sigma}\right)=\overline{\eta}\left(q_{\sigma}\right)+\overline{\eta}\left(\left(\tau q\right)_{\sigma}\right)=\sqrt[d]{e\left(A_{\sigma}\right)}+\sqrt[d]{e\left(B_{\sigma}\right)}.
+ \]
+-By Theorem \ref{thm: minkowski equality} (here quasi-unmixedness and
++By \cref{thm: minkowski equality} (here quasi-unmixedness and
+ $d\geqslant2$ are used) there are positive integers $\alpha_{\sigma},\beta_{\sigma}$
+ with $\overline{A_{\sigma}^{\alpha_{\sigma}}}=\overline{B_{\sigma}^{\beta_{\sigma}}}$;
+-put $\lambda_{\sigma}:=\beta_{\sigma}/\alpha_{\sigma}>0$. Proposition
+-\ref{prop: proj equiv gives proportional values} gives $v\left(A_{\sigma}\right)=\lambda_{\sigma}v\left(B_{\sigma}\right)$
++put $\lambda_{\sigma}:=\beta_{\sigma}/\alpha_{\sigma}>0$. \cref{prop: proj equiv gives proportional values} gives $v\left(A_{\sigma}\right)=\lambda_{\sigma}v\left(B_{\sigma}\right)$
+ for every $v\in\mathcal{W}$, that is
+ \begin{equation}
+ \left\langle q_{\sigma},w\right\rangle =\lambda_{\sigma}\left\langle \left(\tau q\right)_{\sigma},w\right\rangle \qquad\text{for all }\sigma\text{ and all }w\in W:=\left\{ v\left(\aa\right)\colon v\in\mathcal{W}\right\} .\label{eq: proportional on V}
+ \end{equation}
+ We claim that any two elements of $W\subseteq\rr_{>0}^{r}$ are proportional.
+ If $r\geqslant3$, we may assume $q_{i}>q_{j}$ (interchanging the names
+-of $i$ and $j$ does not change $\tau$), and the claim is Lemma \ref{lem: valuation collinearity}
++of $i$ and $j$ does not change $\tau$), and the claim is \cref{lem: valuation collinearity}
+ (note that this lemma does not require $W$ to be finite).
+ If $r=2$, then $\tau=\left(1\,2\right)$ and for $\sigma=\mathrm{id}$ and
+ $w=\left(w_{1},w_{2}\right)\in W$ equation \eqref{eq: proportional on V}
+@@ -402,20 +399,19 @@ Hence $w_{1}=c\,w_{2}$ with $c:=\left(\lambda q_{1}-q_{2}\right)/\left(q_{1}-\la
+ independent of $w$, which proves the claim. Consequently, fixing $v_{0}\in\mathcal{W}$,
+ for all $k,l$ and $v\in\mathcal{W}$ we have $v\left(\aa_{k}\right)=c_{kl}\,v\left(\aa_{l}\right)$
+ with $c_{kl}:=v_{0}\left(\aa_{k}\right)/v_{0}\left(\aa_{l}\right)>0$.
+-Lemma \ref{lem: proportional values give projective equivalence}
++\cref{lem: proportional values give projective equivalence}
+ gives $\aa_{k}\sim\aa_{l}$, which is (3).
+ 
+ $\left(3\right)\Rightarrow\left(4\right)$. For each $k$ choose positive
+ integers $\alpha_{k},\beta_{k}$ with $\overline{\aa_{k}^{\alpha_{k}}}=\overline{\aa_{1}^{\beta_{k}}}$
+ and put $c_{k}:=\beta_{k}/\alpha_{k}$, so that $v\left(\aa_{k}\right)=c_{k}v\left(\aa_{1}\right)$
+-for every $v\in\mathcal{W}$ (Proposition
+-\ref{prop: proj equiv gives proportional values}). Let $x\in\zz_{\geqslant0}^{r}\setminus\left\{ 0\right\} $
++for every $v\in\mathcal{W}$ (\cref{prop: proj equiv gives proportional values}). Let $x\in\zz_{\geqslant0}^{r}\setminus\left\{ 0\right\} $
+ and $c\left(x\right):=\sum_{k}x_{k}c_{k}>0$. Then
+ $v\left(I_{x}\right)=c\left(x\right)v\left(\aa_{1}\right)$ for every $v\in\mathcal{W}$.
+-By Lemma \ref{lem: proportional values give projective equivalence},
++By \cref{lem: proportional values give projective equivalence},
+ $\overline{I_{x}^{\alpha}}=\overline{\aa_{1}^{\beta}}$ for positive
+ integers $\alpha,\beta$ with $\alpha c\left(x\right)=\beta$. As $I_{x}^{\alpha}=I_{\alpha x}$,
+-Proposition \ref{prop: multiplicity of integral closure} and the homogeneity
++\cref{prop: multiplicity of integral closure} and the homogeneity
+ of $\overline{\eta}$ give
+ $\alpha\,\overline{\eta}\left(x\right)=\overline{\eta}\left(\alpha x\right)=\sqrt[d]{e\left(\aa_{1}^{\beta}\right)}=\overline{\eta}\left(\beta,0,\ldots,0\right)=\beta\sqrt[d]{e\left(\aa_{1}\right)}$,
+ that is $\overline{\eta}\left(x\right)=c\left(x\right)\sqrt[d]{e\left(\aa_{1}\right)}$.
+@@ -436,7 +432,7 @@ not a permutation of $q$.
+ The assumptions that $R$ be quasi-unmixed and $d\geqslant2$ are used
+ only in the implication $\left(1\right)\Rightarrow\left(3\right)$.
+ 
+-The version without roots differs from Theorem \ref{thm: equality root}
++The version without roots differs from \cref{thm: equality root}
+ only by the additional requirement that all the multiplicities $e\left(\aa_{k}\right)$
+ be equal. The following lemma makes this precise.
+ % LEM-07: EQ-10 (workflow/reviews/THM-02-solver-2.md); dowod jak w Lean
+@@ -452,9 +448,9 @@ and $e\left(\aa_{1}\right)=\cdots=e\left(\aa_{r}\right)$.
+ \end{lem}
+ \begin{proof}
+ Recall that $\eta=\overline{\eta}^{d}$ on $\rr_{\geqslant0}^{r}$, that
+-$\overline{\eta}$ is convex there (see the proof of Lemma \ref{lem: equality reduction}),
++$\overline{\eta}$ is convex there (see the proof of \cref{lem: equality reduction}),
+ and that $\overline{\eta}\left(e_{k}\right)=\sqrt[d]{e\left(\aa_{k}\right)}$
+-for the unit vectors $e_{k}$ by Proposition \ref{prop: properties of eta}\ref{enu: 1}.
++for the unit vectors $e_{k}$ by \cref{prop: properties of eta}\ref{enu: 1}.
+ Hence, if $\overline{\eta}\left(x\right)=\left\langle \gamma,x\right\rangle $
+ on $\rr_{\geqslant0}^{r}$, then
+ \begin{equation}
+@@ -462,7 +458,7 @@ on $\rr_{\geqslant0}^{r}$, then
+ \end{equation}
+ 
+ Assume that $\eta_{\mathrm{sym}}\left(p\right)=\eta_{\mathrm{sym}}\left(q\right)$.
+-By Lemma \ref{lem: equality reduction} for $\psi=\eta$ there is a
++By \cref{lem: equality reduction} for $\psi=\eta$ there is a
+ transposition $\tau=\left(i\,j\right)$ with $q_{i}\neq q_{j}$ such
+ that \eqref{eq: equality on segment} holds for $\psi=\eta$ and every
+ permutation $\sigma$. Put $m:=\frac{1}{2}\left(q+\tau q\right)$, fix
+@@ -482,7 +478,7 @@ and $\tau\sigma$ runs over all permutations together with $\sigma$, summing
+ \eqref{eq: equality on segment} for $\overline{\eta}$ over $\sigma$
+ gives $\overline{\eta}_{\mathrm{sym}}\left(m\right)=\overline{\eta}_{\mathrm{sym}}\left(q\right)$.
+ 
+-We check that the pair $m,q$ satisfies condition (1) of Theorem \ref{thm: equality root}.
++We check that the pair $m,q$ satisfies condition (1) of \cref{thm: equality root}.
+ Clearly $m\in\rr_{\geqslant0}^{r}$ and $\sum_{k}m_{k}=\sum_{k}q_{k}$.
+ For every $l$ the sum of the $l$ largest coordinates is a convex symmetric
+ function of the vector, so its value at $m=\frac{1}{2}q+\frac{1}{2}\tau q$
+@@ -492,7 +488,7 @@ because $\sum_{k}q_{k}^{2}-\left\langle q,\tau q\right\rangle =\frac{1}{2}\sum_{
+ as the sum of squares of the coordinates is invariant under permutations,
+ $m$ is not a permutation of $q$.
+ 
+-By Theorem \ref{thm: equality root}, $\overline{\eta}\left(x\right)=\left\langle \gamma,x\right\rangle $
++By \cref{thm: equality root}, $\overline{\eta}\left(x\right)=\left\langle \gamma,x\right\rangle $
+ on $\rr_{\geqslant0}^{r}$ for some $\gamma$, and condition (2) of that
+ theorem gives $\overline{\eta}_{\mathrm{sym}}\left(p\right)=\overline{\eta}_{\mathrm{sym}}\left(q\right)$.
+ Let $s\neq t$ and choose a permutation $\sigma$ with $\sigma\left(s\right)=i$,
+@@ -506,7 +502,7 @@ As $q_{i}\neq q_{j}$, we get $\gamma_{s}=\gamma_{t}$, and \eqref{eq: coefficient
+ gives $e\left(\aa_{s}\right)=e\left(\aa_{t}\right)$.
+ 
+ Conversely, assume that $\overline{\eta}_{\mathrm{sym}}\left(p\right)=\overline{\eta}_{\mathrm{sym}}\left(q\right)$
+-and that all $e\left(\aa_{k}\right)$ are equal. By Theorem \ref{thm: equality root},
++and that all $e\left(\aa_{k}\right)$ are equal. By \cref{thm: equality root},
+ $\overline{\eta}\left(x\right)=\left\langle \gamma,x\right\rangle $,
+ and by \eqref{eq: coefficients} $\gamma_{k}=\sqrt[d]{e\left(\aa_{1}\right)}$
+ for all $k$. Hence $\eta\left(x\right)=e\left(\aa_{1}\right)\left(x_{1}+\cdots+x_{r}\right)^{d}$
+@@ -532,24 +528,22 @@ for all $x\in\rr_{\geqslant0}^{r}$.
+ \end{thm}
+ \begin{proof}
+ $\left(1\right)\Rightarrow\left(3\right)$. Let $p,q$ be as in (1). By
+-Lemma \ref{lem: power versus root}, $\overline{\eta}_{\mathrm{sym}}\left(p\right)=\overline{\eta}_{\mathrm{sym}}\left(q\right)$
+-and $e\left(\aa_{1}\right)=\cdots=e\left(\aa_{r}\right)$. By Theorem
+-\ref{thm: equality root}, for all $s,t$ there are positive integers
++\cref{lem: power versus root}, $\overline{\eta}_{\mathrm{sym}}\left(p\right)=\overline{\eta}_{\mathrm{sym}}\left(q\right)$
++and $e\left(\aa_{1}\right)=\cdots=e\left(\aa_{r}\right)$. By \cref{thm: equality root}, for all $s,t$ there are positive integers
+ $\alpha,\beta$ with $\overline{\aa_{s}^{\alpha}}=\overline{\aa_{t}^{\beta}}$.
+-Proposition \ref{prop: multiplicity of integral closure} and $e\left(\aa^{n}\right)=n^{d}e\left(\aa\right)$
+-(Proposition \ref{prop: properties of eta}\ref{enu: 1} and homogeneity
++\cref{prop: multiplicity of integral closure} and $e\left(\aa^{n}\right)=n^{d}e\left(\aa\right)$
++(\cref{prop: properties of eta}\ref{enu: 1} and homogeneity
+ of $\eta$) give $\alpha^{d}e\left(\aa_{s}\right)=\beta^{d}e\left(\aa_{t}\right)$;
+ as $e\left(\aa_{s}\right)=e\left(\aa_{t}\right)>0$, we get $\alpha=\beta$.
+-Proposition \ref{prop: proj equiv gives proportional values} yields
++\cref{prop: proj equiv gives proportional values} yields
+ $v\left(\aa_{s}\right)=v\left(\aa_{t}\right)$ for every $v\in\mathcal{W}$,
+-so Proposition \ref{prop: valuative criterion} gives $\aa_{s}\subseteq\overline{\aa_{t}}$
++so \cref{prop: valuative criterion} gives $\aa_{s}\subseteq\overline{\aa_{t}}$
+ and, symmetrically, $\aa_{t}\subseteq\overline{\aa_{s}}$. Hence $\overline{\aa_{s}}=\overline{\aa_{t}}$,
+ which is (3).
+ 
+ $\left(3\right)\Rightarrow\left(4\right)$. If (3) holds, then $\aa_{k}\sim\aa_{l}$
+ for all $k,l$ (with $\alpha=\beta=1$) and $e\left(\aa_{1}\right)=\cdots=e\left(\aa_{r}\right)$
+-by Proposition \ref{prop: multiplicity of integral closure}. By Theorem
+-\ref{thm: equality root}, $\overline{\eta}\left(x\right)=\left\langle \gamma,x\right\rangle $
++by \cref{prop: multiplicity of integral closure}. By \cref{thm: equality root}, $\overline{\eta}\left(x\right)=\left\langle \gamma,x\right\rangle $
+ on $\rr_{\geqslant0}^{r}$, and by \eqref{eq: coefficients} $\gamma_{k}=\sqrt[d]{e\left(\aa_{1}\right)}$
+ for all $k$. Raising to the power $d$ gives (4).
+ 
+@@ -561,19 +555,17 @@ $\left(2\right)\Rightarrow\left(1\right)$. Take $q=\left(2,0,\ldots,0\right)$
+ and $p=\left(1,1,0,\ldots,0\right)$.
+ \end{proof}
+ In the version without roots the implication $\left(1\right)\Rightarrow\left(3\right)$
+-can also be proved directly, without Lemma \ref{lem: valuation collinearity}:
++can also be proved directly, without \cref{lem: valuation collinearity}:
+ with $A_{\sigma}:=\prod_{k}\aa_{k}^{\left(q_{\sigma}\right)_{k}}$ and
+ $B_{\sigma}:=\prod_{k}\aa_{k}^{\left(\left(\tau q\right)_{\sigma}\right)_{k}}$,
+-the proof of Lemma \ref{lem: power versus root} shows, before Theorem
+-\ref{thm: equality root} is invoked, that $e\left(A_{\sigma}\right)=e\left(B_{\sigma}\right)$
+-and that equality holds in Theorem \ref{thm: minkowski} for $A_{\sigma},B_{\sigma}$,
+-so Theorem \ref{thm: minkowski equality} gives $\overline{A_{\sigma}^{\alpha}}=\overline{B_{\sigma}^{\beta}}$
++the proof of \cref{lem: power versus root} shows, before \cref{thm: equality root} is invoked, that $e\left(A_{\sigma}\right)=e\left(B_{\sigma}\right)$
++and that equality holds in \cref{thm: minkowski} for $A_{\sigma},B_{\sigma}$,
++so \cref{thm: minkowski equality} gives $\overline{A_{\sigma}^{\alpha}}=\overline{B_{\sigma}^{\beta}}$
+ with $\alpha=\beta$,
+ hence $v\left(A_{\sigma}\right)=v\left(B_{\sigma}\right)$ for $v\in\mathcal{W}$,
+ and comparing $\sigma$ with $\sigma\left(s\right)=i$, $\sigma\left(t\right)=j$
+ yields $v\left(\aa_{s}\right)=v\left(\aa_{t}\right)$ directly.
+ 
+-Note that in condition (1) of Theorems \ref{thm: equality power} and
+-\ref{thm: equality root} one may allow $q\in\qq_{\geqslant0}^{r}$:
++Note that in condition (1) of \cref{thm: equality power,thm: equality root} one may allow $q\in\qq_{\geqslant0}^{r}$:
+ if $Nq\in\zz_{\geqslant0}^{r}$, then $Np\preccurlyeq Nq$, $Np$ is not
+ a permutation of $Nq$, and the equality is preserved by homogeneity.
+diff --git a/paper/sections/introduction.tex b/paper/sections/introduction.tex
+index 8ff6100..47556c7 100644
+--- a/paper/sections/introduction.tex
++++ b/paper/sections/introduction.tex
+@@ -43,8 +43,8 @@ where summation runs through all $r!$ permutations $\pi$ of $1,\ldots,r$.
+ \end{thm}
+ Observe, that the above Theorem is a quite straightforward local algebra
+ counterpart of the well-known Muirhead Theorem. It is restated in terms
+-of majorization and proved in Section \ref{sec: mixed-multiplicities}
+-as Theorem \ref{thm: main}.
++of majorization and proved in \cref{sec: mixed-multiplicities}
++as \cref{thm: main}.
+ \begin{cor}
+ \label{cor: main-cor}Let $\aa_{1},\ldots,\aa_{r}$ be $\mm$-primary ideals in $R$. Assume
+ that $r\geqslant2$. Then 
+diff --git a/paper/sections/mixed-multiplicities.tex b/paper/sections/mixed-multiplicities.tex
+index e8029c6..8365ed1 100644
+--- a/paper/sections/mixed-multiplicities.tex
++++ b/paper/sections/mixed-multiplicities.tex
+@@ -70,8 +70,7 @@ Moreover we define $\overline{\eta}:=\sqrt[d]{\eta}$.
+ Next Proposition is the place where the Brunn-Minkowski inequality
+ comes in.
+ \begin{prop}
+-\label{prop: properties of eta}Under the notations of Definition
+-\ref{def: eta}:
++\label{prop: properties of eta}Under the notations of \cref{def: eta}:
+ \begin{enumerate}[label=\arabic{enumi})]
+ \item \label{enu: 1}If $p_{1},\ldots,p_{r}$ are nonnegative integers,
+ not all zero, then
+@@ -87,9 +86,9 @@ for all $x,y\in\rr_{\geqslant0}^{r}$ and $t\geqslant0$.
+ \begin{proof}
+ \ref{enu: 1} Put $I:=\left\{ i:p_{i}>0\right\} \neq\emptyset$. The
+ ideals $\aa_{i}^{p_{i}}$, $i\in I$, are $\mm$-primary and their
+-product is $\aa_{1}^{p_{1}}\cdots\aa_{r}^{p_{r}}$. Lemma \ref{lem:e =00003D mixed}
++product is $\aa_{1}^{p_{1}}\cdots\aa_{r}^{p_{r}}$. \cref{lem:e =00003D mixed}
+ applied to this family, with the mixed multiplicities written in the
+-repeated-argument notation (legitimate by Proposition \ref{prop: zero type}),
++repeated-argument notation (legitimate by \cref{prop: zero type}),
+ gives
+ \[
+ e\left(\aa_{1}^{p_{1}}\cdots\aa_{r}^{p_{r}}\right)=\sum_{\substack{d_{1}+\cdots+d_{r}=d\\
+@@ -100,12 +99,12 @@ d_{j}=0\text{ for }j\notin I
+ where each $\aa_{i}^{p_{i}}$ is listed $d_{i}$ times. A mixed multiplicity
+ of type $\left(1,\ldots,1\right)$ is symmetric in its $d$ arguments,
+ since permuting the family permutes the variables of the polynomial
+-defining it. Hence Proposition \ref{prop: mixed wyciaga potege}, applied
++defining it. Hence \cref{prop: mixed wyciaga potege}, applied
+ successively in each argument position, gives
+ \[
+ e\left(\aa_{1}^{p_{1}},\ldots,\aa_{1}^{p_{1}},\ldots,\aa_{r}^{p_{r}},\ldots,\aa_{r}^{p_{r}}\right)=p_{1}^{d_{1}}\cdots p_{r}^{d_{r}}e\left(\aa_{1},\ldots,\aa_{1},\ldots,\aa_{r},\ldots,\aa_{r}\right),
+ \]
+-and by Proposition \ref{prop: zero type} the right-hand side equals
++and by \cref{prop: zero type} the right-hand side equals
+ $p_{1}^{d_{1}}\cdots p_{r}^{d_{r}}e\left(\aa_{1}^{\left[d_{1}\right]},\ldots,\aa_{r}^{\left[d_{r}\right]}\right)$,
+ the mixed multiplicity being taken with respect to $\aa_{1},\ldots,\aa_{r}$.
+ The multiindices with $d_{j}>0$ for some $j\notin I$ contribute
+@@ -121,7 +120,7 @@ because $\overline{\eta}\left(0\right)=0$. Otherwise $p$, $q$ and
+ $p+q$ are nonzero, the ideals $\bb_{p}:=\aa_{1}^{p_{1}}\cdots\aa_{r}^{p_{r}}$
+ and $\bb_{q}:=\aa_{1}^{q_{1}}\cdots\aa_{r}^{q_{r}}$ are $\mm$-primary
+ with $\bb_{p}\bb_{q}=\aa_{1}^{p_{1}+q_{1}}\cdots\aa_{r}^{p_{r}+q_{r}}$,
+-and \ref{enu: 1} together with Theorem \ref{thm: minkowski} gives
++and \ref{enu: 1} together with \cref{thm: minkowski} gives
+ \[
+ \overline{\eta}\left(p+q\right)=\sqrt[d]{e\left(\bb_{p}\bb_{q}\right)}\leqslant\sqrt[d]{e\left(\bb_{p}\right)}+\sqrt[d]{e\left(\bb_{q}\right)}=\overline{\eta}\left(p\right)+\overline{\eta}\left(q\right).
+ \]
+@@ -154,21 +153,21 @@ where summation runs through all $r!$ permutations $\pi$ of $1,\ldots,r$.
+ and $\overline{\eta}_{\mathrm{sym}}$ are Schur-convex on $\rr_{\geqslant0}^{r}$.
+ \end{cor}
+ \begin{proof}
+-By Proposition \ref{prop: properties of eta}\ref{enu: 2},
++By \cref{prop: properties of eta}\ref{enu: 2},
+ $\overline{\eta}$ is sublinear on $\rr_{\geqslant0}^{r}$. Hence it is
+ convex there: if $x,y\in\rr_{\geqslant0}^{r}$ and $0\leqslant t\leqslant1$,
+ then
+ \[
+ \overline{\eta}\left(tx+\left(1-t\right)y\right)\leqslant\overline{\eta}\left(tx\right)+\overline{\eta}\left(\left(1-t\right)y\right)=t\overline{\eta}\left(x\right)+\left(1-t\right)\overline{\eta}\left(y\right).
+ \]
+-By Proposition \ref{prop: properties of eta}\ref{enu: 3}, $\eta$ is
++By \cref{prop: properties of eta}\ref{enu: 3}, $\eta$ is
+ also convex on $\rr_{\geqslant0}^{r}$.
+ 
+ More generally, let $\psi$ be any convex function on $\rr_{\geqslant0}^{r}$.
+ For every permutation $\pi$, the function $x\mapsto\psi\left(x_{\pi\left(1\right)},\ldots,x_{\pi\left(r\right)}\right)$
+ is convex, since a permutation of the coordinates is a linear map
+ preserving $\rr_{\geqslant0}^{r}$. Therefore the finite sum $\psi_{\mathrm{sym}}$
+-from Definition \ref{def: symmetrization} is convex. Moreover, $\psi_{\mathrm{sym}}$
++from \cref{def: symmetrization} is convex. Moreover, $\psi_{\mathrm{sym}}$
+ is symmetric: for every permutation $\tau$,
+ \[
+ \psi_{\mathrm{sym}}\left(x_{\tau\left(1\right)},\ldots,x_{\tau\left(r\right)}\right)=\sum_{\pi}\psi\left(x_{\tau\left(\pi\left(1\right)\right)},\ldots,x_{\tau\left(\pi\left(r\right)\right)}\right)=\psi_{\mathrm{sym}}\left(x\right),
+@@ -177,8 +176,7 @@ because $\pi\mapsto\tau\circ\pi$ is a bijection of the symmetric group.
+ 
+ Applying this observation to $\psi=\eta$ and to $\psi=\overline{\eta}$
+ shows that $\eta_{\mathrm{sym}}$ and $\overline{\eta}_{\mathrm{sym}}$
+-are convex and symmetric on $\rr_{\geqslant0}^{r}$. Proposition
+-\ref{prop: Schur convex criterion} therefore implies that both functions
++are convex and symmetric on $\rr_{\geqslant0}^{r}$. \cref{prop: Schur convex criterion} therefore implies that both functions
+ are Schur-convex on $\rr_{\geqslant0}^{r}$.
+ \end{proof}
+ Now we are ready to prove our main result:
+@@ -196,8 +194,7 @@ where summation runs through all $r!$ permutations $\pi$ of $1,\ldots,r$.
+ \end{thm}
+ \begin{proof}
+ Let $\eta$ be the function associated with $\aa_{1},\ldots,\aa_{r}$
+-as in Definition \ref{def: eta}. Since $p\preccurlyeq q$, Definition
+-\ref{def: majorization} gives $\sum_{i=1}^{r}p_{i}=\sum_{i=1}^{r}q_{i}$.
++as in \cref{def: eta}. Since $p\preccurlyeq q$, \cref{def: majorization} gives $\sum_{i=1}^{r}p_{i}=\sum_{i=1}^{r}q_{i}$.
+ As $p\neq0$ and all coordinates of $p$ and $q$ are nonnegative, this
+ also implies $q\neq0$.
+ 
+@@ -211,17 +208,17 @@ Since $p\neq0$, the vector $p_{\pi^{-1}}$ is not zero, so at least
+ one exponent in the product on the right is positive. The factors with
+ zero exponent are equal to $R$, while positive powers and finite products
+ of $\mm$-primary ideals are $\mm$-primary. Thus the ideal above is
+-$\mm$-primary, and Proposition \ref{prop: properties of eta}\ref{enu: 1}
++$\mm$-primary, and \cref{prop: properties of eta}\ref{enu: 1}
+ applied to $p_{\pi^{-1}}$ gives
+ \[
+ e\left(\aa_{\pi\left(1\right)}^{p_{1}}\cdots\aa_{\pi\left(r\right)}^{p_{r}}\right)=\eta\left(p_{\pi^{-1}\left(1\right)},\ldots,p_{\pi^{-1}\left(r\right)}\right),
+ \]
+-and hence, by Definition \ref{def: eta},
++and hence, by \cref{def: eta},
+ \[
+ \sqrt[d]{e\left(\aa_{\pi\left(1\right)}^{p_{1}}\cdots\aa_{\pi\left(r\right)}^{p_{r}}\right)}=\overline{\eta}\left(p_{\pi^{-1}\left(1\right)},\ldots,p_{\pi^{-1}\left(r\right)}\right).
+ \]
+ Since $\pi\mapsto\pi^{-1}$ is a bijection of the symmetric group,
+-Definition \ref{def: symmetrization} now gives
++\cref{def: symmetrization} now gives
+ \[
+ \sum_{\pi}\sqrt[d]{e\left(\aa_{\pi\left(1\right)}^{p_{1}}\cdots\aa_{\pi\left(r\right)}^{p_{r}}\right)}=\sum_{\pi}\overline{\eta}\left(p_{\pi^{-1}\left(1\right)},\ldots,p_{\pi^{-1}\left(r\right)}\right)=\overline{\eta}_{\mathrm{sym}}\left(p\right)
+ \]
+@@ -233,33 +230,31 @@ The same argument applies to $q$, since $q\neq0$, and yields
+ $\sum_{\pi}\sqrt[d]{e\left(\aa_{\pi\left(1\right)}^{q_{1}}\cdots\aa_{\pi\left(r\right)}^{q_{r}}\right)}=\overline{\eta}_{\mathrm{sym}}\left(q\right)$
+ and $\sum_{\pi}e\left(\aa_{\pi\left(1\right)}^{q_{1}}\cdots\aa_{\pi\left(r\right)}^{q_{r}}\right)=\eta_{\mathrm{sym}}\left(q\right)$.
+ 
+-By Corollary \ref{cor: eta symmetrization}, both $\overline{\eta}_{\mathrm{sym}}$
++By \cref{cor: eta symmetrization}, both $\overline{\eta}_{\mathrm{sym}}$
+ and $\eta_{\mathrm{sym}}$ are Schur-convex on $\rr_{\geqslant0}^{r}$.
+-Since $p\preccurlyeq q$, Definition \ref{def: schur-convex} therefore
++Since $p\preccurlyeq q$, \cref{def: schur-convex} therefore
+ gives $\overline{\eta}_{\mathrm{sym}}\left(p\right)\leqslant\overline{\eta}_{\mathrm{sym}}\left(q\right)$
+ and $\eta_{\mathrm{sym}}\left(p\right)\leqslant\eta_{\mathrm{sym}}\left(q\right)$.
+ Together with the four identities above this gives, respectively,
+ the first and the second assertion of the theorem.
+ \end{proof}
+-We conclude this section with the proof of Corollary \ref{cor: main-cor}
+-from the Introduction. It uses only Proposition \ref{prop: properties of eta}.
+-\begin{proof}[Proof of Corollary \ref{cor: main-cor}]
++We conclude this section with the proof of \cref{cor: main-cor}
++from the Introduction. It uses only \cref{prop: properties of eta}.
++\begin{proof}[Proof of \cref{cor: main-cor}]
+ Let $\eta$ be the function associated with $\aa_{1},\ldots,\aa_{r}$
+-as in Definition \ref{def: eta}, put $\mathbf{1}:=\left(1,\ldots,1\right)\in\zz_{\geqslant0}^{r}$
++as in \cref{def: eta}, put $\mathbf{1}:=\left(1,\ldots,1\right)\in\zz_{\geqslant0}^{r}$
+ and let $e_{1},\ldots,e_{r}$ be the standard basis vectors of $\rr^{r}$.
+ Since $r\geqslant2$, every vector $\mathbf{1}-e_{i}$ has a coordinate
+ equal to $1$, so $\mathbf{1}$ and $\mathbf{1}-e_{i}$ are nonzero
+ elements of $\zz_{\geqslant0}^{r}$. As $\aa_{i}^{0}=R$, we have
+ $\aa_{1}^{1}\cdots\aa_{r}^{1}=\aa_{1}\cdots\aa_{r}$ and the product
+ with exponent vector $\mathbf{1}-e_{i}$ is $\aa_{1}\cdots\widehat{\aa_{i}}\cdots\aa_{r}$.
+-Hence Proposition \ref{prop: properties of eta}\ref{enu: 1} and Definition
+-\ref{def: eta} give
++Hence \cref{prop: properties of eta}\ref{enu: 1} and \cref{def: eta} give
+ \[
+ \sqrt[d]{e\left(\aa_{1}\cdots\aa_{r}\right)}=\overline{\eta}\left(\mathbf{1}\right),\qquad\sqrt[d]{e\left(\aa_{1}\cdots\widehat{\aa_{i}}\cdots\aa_{r}\right)}=\overline{\eta}\left(\mathbf{1}-e_{i}\right)\quad\left(i=1,\ldots,r\right).
+ \]
+ Now $\sum_{i=1}^{r}\left(\mathbf{1}-e_{i}\right)=\left(r-1\right)\mathbf{1}$,
+-all summands lie in $\rr_{\geqslant0}^{r}$ and $r-1>0$, so by Proposition
+-\ref{prop: properties of eta}\ref{enu: 2} (subadditivity applied
++all summands lie in $\rr_{\geqslant0}^{r}$ and $r-1>0$, so by \cref{prop: properties of eta}\ref{enu: 2} (subadditivity applied
+ $r-1$ times, then homogeneity)
+ \[
+ \left(r-1\right)\overline{\eta}\left(\mathbf{1}\right)=\overline{\eta}\left(\left(r-1\right)\mathbf{1}\right)=\overline{\eta}\Bigl(\sum_{i=1}^{r}\left(\mathbf{1}-e_{i}\right)\Bigr)\leqslant\sum_{i=1}^{r}\overline{\eta}\left(\mathbf{1}-e_{i}\right).

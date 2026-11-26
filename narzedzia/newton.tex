@@ -1,0 +1,29 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\begin{document}
+% Newton polygon of f = x^7 + x^3 y^4 + y^6
+\begin{tikzpicture}[scale=0.6,
+    mon/.style={circle,fill=black,inner sep=0pt,minimum size=4.5pt}]
+  % Newton diagram Gamma_+(f): shaded region above the polygon
+  \fill[gray!18] (0,7.6) -- (0,6) -- (7,0) -- (8.6,0) -- (8.6,7.6) -- cycle;
+  % lattice points
+  \foreach \i in {0,...,8}
+    \foreach \j in {0,...,7}
+      \fill[gray!55] (\i,\j) circle (0.9pt);
+  % axes
+  \node[below left] at (0,0) {\footnotesize $0$};
+  \draw[->,thin] (0,0) -- (9.2,0) node[below] {$i$};
+  \draw[->,thin] (0,0) -- (0,8.2) node[left] {$j$};
+  \foreach \i in {1,...,8} \draw (\i,0.08) -- (\i,-0.08) node[below] {\footnotesize $\i$};
+  \foreach \j in {1,...,7} \draw (0.08,\j) -- (-0.08,\j) node[left] {\footnotesize $\j$};
+  % Newton polygon
+  \draw[very thick] (0,7.6) -- (0,6) -- (7,0) -- (8.6,0);
+  % monomials
+  \node[mon] at (7,0) {};
+  \node[mon] at (0,6) {};
+  \node[mon] at (3,4) {};
+  \node[above right] at (7,0) {$x^7$};
+  \node[above right] at (0,6) {$y^6$};
+  \node[above right] at (3,4) {$x^3y^4$};
+\end{tikzpicture}
+\end{document}

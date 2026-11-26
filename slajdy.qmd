@@ -1,0 +1,918 @@
+---
+title: "Narzędzia AI w matematyce"
+subtitle: "od redakcji tekstu przez pracę badawczą do formalizacji w Lean"
+author:
+  - name: "Tomasz Rodak"
+    affiliations:
+      - name: "Uniwersytet Łódzki, Wydział Matematyki i Informatyki"
+date: 2026-11-26
+date-format: "D MMMM YYYY"
+---
+
+## Demo {.demo}
+
+<!--
+SZKIELET (20.11.2026). Treść i fakty: konspekt.md; sposób pokazywania: ../AI_math/zasady-slajdow.md
+(slajd = obraz + hasło, proza w notatkach, bez pauz — decyzja 24.11, każda liczba ze źródłem w konspekcie).
+Priorytety z konspektu: w notatkach pierwsza linijka [rdzeń] albo [opcja]; [opcja] wolno pominąć na żywo.
+-->
+
+:::: {.columns}
+::: {.column width="45%"}
+{{< include figury/_demo-zadanie.md >}}
+:::
+::: {.column width="55%"}
+::: zadanie-demo
+Znajdź **automorfizm wielomianowy** płaszczyzny nad $\mathbb{Q}$, który przestawia te punkty tak, jak pokazują strzałki — o możliwie niskim stopniu.
+:::
+
+::: podpowiedz
+{{< include figury/_demo-stopien.md >}}
+:::
+
+::: start-demo
+Praca autonomiczna, startuje **teraz**.\
+Wyniki w części o pracy badawczej.
+:::
+:::
+::::
+
+::: notes
+[rdzeń] Start: na laptopie `./start.sh wyklad`, Enter. Zewnętrzny trójkąt obraca się w jedną stronę, wewnętrzny w drugą: homeomorfizm musi „skręcić” pierścień między nimi. Pytanie: ile to kosztuje w stopniu? Odpowiedzi nie znam.
+:::
+
+<!-- Wynik próby z nowym zadaniem: slajd „Demo: co zrobili agenci” (konspekt, część 4); repo rodakt/demo-automorfizmy-kgr. -->
+
+## Demo: jak to działa
+
+{{< include figury/_demo-architektura.md >}}
+
+::: {.big .architektura-puenta}
+Modele nie rozmawiają ze sobą: piszą i czytają pliki
+:::
+
+::: notes
+[rdzeń] Co się teraz dzieje na laptopie. Dyryguje skrypt run.sh — zwykły program, nie model: pilnuje zegara, po kolei uruchamia sesje modeli, uruchamia weryfikator, po każdej iteracji robi commit i push. Etap 0 to też program: liczy znaną konstrukcję stopnia 25, żeby był punkt odniesienia. Potem iteracje: planista (model, ok. 4 min) czyta pliki i zapisuje plan — do trzech niezależnych zadań; trzech wykonawców (trzy osobne sesje modelu, równolegle, do 12 min) liczy w Sage i zapisuje notatki i kandydatów; verify.py (program, dokładna arytmetyka nad Q, agenci nie mogą go zmienić) sprawdza kandydatów. I od nowa, póki jest czas. Na koniec redaktor (model) pisze raport.
+
+Najważniejsze: każda sesja zaczyna od pustego kontekstu i nie wie nic o pozostałych. Modele nie rozmawiają ze sobą — wykonawca z iteracji 3 wie o iteracji 2 tylko to, co przeczyta w plikach (dziennik, notatki, wyniki zweryfikowane). Pliki w repozytorium są jedyną pamięcią eksperymentu.
+:::
+
+<!-- Liczby: demo-automorfizmy/konfiguracja.env (CZAS_CALKOWITY_MIN=55, LIMIT_PLANISTY_MIN=4, LIMIT_WYKONAWCY_MIN=12, MAKS_WYKONAWCOW=3, REDAKCJA_POSREDNIA=0); przebieg: demo-automorfizmy/run.sh; role: prompty/planista.md, wykonawca.md, redaktor.md. Rysunek: narzedzia/generuj_figury.py (demo_architektura). -->
+
+# Czym jest LLM {background-color="#1f4e79"}
+
+## Software 1.0 i 2.0
+
+{{< include figury/_software-12.md >}}
+
+::: notes
+[rdzeń] Podział Karpathy’ego (2017). Software 1.0: program to tekst w języku formalnym (zwykle imperatywnym) — kto go napisał, człowiek czy model, nie ma znaczenia; tekst da się przeczytać, przetestować, czasem udowodnić; gdy coś nie działa, błąd siedzi w konkretnej linii. Software 2.0: człowiek pisze tylko architekturę i funkcję straty, a wagi θ dobiera optymalizacja (spadek gradientu na losowych porcjach danych). Pojedyncza waga nic nie znaczy; o tym, co model umie, wiemy z pomiaru, nie z lektury kodu. To ważne przy pytaniu o weryfikację.
+:::
+
+<!-- Karpathy, „Software 2.0”, Medium, 11.11.2017. Liczby wag otwartych LLM: Llama 3.1 405B (2024), DeepSeek-V3 671B (XII 2024), Kimi K2 1T (VII 2025); komercyjne nie ujawniają. LeNet-5: narzedzia/trenuj_lenet.py (61 706). Celowo bez „wiemy z dowodu” po lewej: kompilatory i systemy operacyjne mają specyfikację i testy, dowód rzadko (wyjątek: CompCert). -->
+
+## Mała sieć: regresja
+
+{{< include figury/_mlp-sinus.md >}}
+
+::: notes
+[opcja] Najmniejsza sieć, jaką warto pokazać: jedno wejście x, cztery neurony, jedno wyjście. Każdy neuron liczy max(w·x + b, 0): prostą, ucinaną do zera — wykres z jednym załamaniem w x = −b/w. Wyjście to suma tych czterech funkcji z wagami v plus stała c, więc f jest łamaną z czterema załamaniami. Kolorowe cienkie linie to te cztery składniki, pomarańczowa to ich suma. Każda krawędź grafu to jedna liczba; wyrazy wolne b i c to krawędzie z szarych węzłów stałej 1 — razem 13 krawędzi, 13 liczb. Wszystkie dobrał spadek gradientu, minimalizując średni kwadrat błędu na 20 punktach sinusa — to jest L(θ) z poprzedniego slajdu, θ ∈ ℝ¹³. Uczciwie: z 20 losowych startów połowa skończyła wyraźnie gorzej (neuron „zamiera” albo załamania lądują w złych miejscach); pokazany jest najlepszy. LeNet za chwilę to to samo — ważone sumy i max(·, 0) — tylko głębiej, z obrazem 28×28 zamiast jednej liczby i z dwiema warstwami specjalnego rodzaju na początku (sploty).
+:::
+
+<!-- Dane: narzedzia/trenuj_mlp.py -> narzedzia/mlp.json (numpy, Adam, 20 000 kroków, 20 startów z załamaniami losowo w [0, 1], najlepszy MSE ≈ 0,0019; 10/20 startów z MSE > 0,02). Rysunek: narzedzia/generuj_figury.py (mlp_sinus). -->
+
+## LeNet-5: droga jednej cyfry
+
+{{< include figury/_lenet-droga.md >}}
+
+::: notes
+[opcja] Mała prawdziwa sieć rozpoznająca cyfry (LeCun i in. 1998), wytrenowana przez nas. Pierwsza cyfra zbioru testowego, bez wybierania. Splot: 6 filtrów 5×5 przesuwa się po obrazie, każdy daje swoją mapę — każdy reaguje na inne kreski i krawędzie. Max 2×2: z każdego kwadratu 2×2 zostaje największa liczba, obraz maleje o połowę. Drugi splot patrzy na wszystkie 6 map naraz i daje 16 mniejszych; po drugim poolingu zostaje 16·5·5 = 400 liczb. Dalej warstwy pełne: każda liczba wyniku to ważona suma wszystkich poprzednich (400 → 120 → 84 → 10); po każdym kroku ujemne zamieniamy na 0 (ReLU). Ostatnie 10 liczb zamieniamy na pewności sumujące się do 1. Krawędzie: szare w części pełnej to „każda z każdą” (jak w grafie z poprzedniego slajdu, narysowane na próbce). Pomarańczowe idą od odpowiedzi 7 wstecz po największych wkładach waga × wartość: trzy najsilniejsze z 84, od każdej dwie z 120, od nich po jednej liczbie z map 5×5. Dalej tylko jedna liczba: ramka 2×2 to okno, z którego maksimum wzięło ją pooling; sześć ramek 5×5 to okno drugiego splotu (patrzy na wszystkie 6 map); znów maksimum 2×2 i okno 5×5 na obrazie — górna kreska siódemki. Każda liczba w sieci zależy tylko od takiego okienka obrazu, dopiero warstwy pełne łączą wszystko ze wszystkim. Skąd te filtry i sumy ważone — następny slajd.
+:::
+
+## LeNet-5: sieć od środka
+
+{{< include figury/_lenet-wagi.md >}}
+
+::: notes
+[opcja] Mała prawdziwa sieć (LeCun i in. 1998), wytrenowana przez nas w 5 epok na 60 000 cyfr. Obraz 28×28 przechodzi przez dwie warstwy splotowe (6 filtrów 5×5, potem 16 filtrów na 6 kanałach), po każdej max-pooling 2×2 zmniejsza obraz o połowę, potem trzy warstwy pełne 400 → 120 → 84 → 10; między warstwami ReLU. Każdy piksel pod blokiem to jedna waga: tak wygląda „program” w Software 2.0. Nikt tych liczb nie wpisał — ustawił je trening (krok gradientu z poprzedniego slajdu). Skala: 61 706 wag tu, 10¹¹–10¹² w dużych modelach językowych.
+:::
+
+## LeNet-5: odpowiedzi i błędy
+
+{{< include figury/_lenet-odpowiedzi.md >}}
+
+::: notes
+[opcja] Na pierwsze cyfry zbioru testowego (wzięte po kolei, bez wybierania) odpowiada prawie na pewno i dobrze. Ale błędy też popełnia z pewnością 99,8% — część z tych cyfr pomyliłby też człowiek (6 jak „l”, pogrubiona 5 jak 3, leżąca 6). Histogram: wszystkie 117 błędów według pewności; połowa z pewnością ponad 70%, 26 ponad 90%. Gdyby sieć „nie wiedziała”, rozkładałaby prawdopodobieństwo po równo, po 10% — takiej odpowiedzi nie ma ani jednej. Sieć nie ma odpowiedzi „nie wiem”: zawsze wybiera którąś z 10 cyfr. Dla porównania: przy trafnych odpowiedziach pewność ponad 99% ma 9 078 z 9 883. To wprowadza następny temat: sam model językowy też nie ma wbudowanego „nie wiem”.
+:::
+
+<!-- Dane: narzedzia/trenuj_lenet.py -> narzedzia/lenet.json, img/lenet-*.png (sieć lenet.pt i MNIST w narzedzia/_mnist/, nieśledzone; ziarno 2026; przetrenowana 24.11 w torch 2.15 CPU — wagi i pewności nieco inne niż w ../AI_math, trafność i liczba błędów te same). Pewność = softmax wybranej cyfry, obcięta w dół do 0,1 pkt proc. Błędów 117; z pewnością > 90%: 26, > 99%: 8; > 70%: 61. -->
+
+## Model LLM przewiduje następny token
+
+{{< include figury/_token-znane.md >}}
+
+::: notes
+[opcja] Model językowy dostaje tekst pocięty na tokeny (kawałki słów; po polsku drobniej niż po angielsku) i zwraca rozkład prawdopodobieństwa następnego tokenu. Tu model wie: 95% na „kw” (od „kwadratowi”). Niżej: wybór, dopisanie, nowy rozkład — tak powstaje każda odpowiedź, także „rozumowanie”. Tu bierzemy zawsze najbardziej prawdopodobny token; czaty losują token z rozkładu, stąd różne odpowiedzi na to samo pytanie. Przy rozkładzie tak ostrym jak tu prawie zawsze wyjdzie to samo, przy płaskim już nie (następny slajd).
+
+Mały otwarty model (Qwen2.5-1.5B, wersja bazowa), uruchomiony lokalnie; duże modele komercyjne nie udostępniają pełnego rozkładu. Rysunek poglądowy co do skali modelu, ale liczby prawdziwe.
+:::
+
+<!-- Dane: narzedzia/rozklad_tokenow.py -> narzedzia/tokeny.json (entropia 0,56 bita). Dalszy ciąg zachłanny: kw|adr|at|owi| długo|ści| przec|iw. -->
+
+## Niepewności nie widać w tekście
+
+{{< include figury/_token-zmyslone.md >}}
+
+::: {.big .wokol-modelu}
+Dlatego czat i agent sprawdzają model: wyszukiwarka · kod · weryfikator
+:::
+
+::: notes
+[opcja] Ten sam model, zmyślone twierdzenie. To model bazowy: bez dostrajania do rozmowy, bez wyszukiwarki i narzędzi — czyli to, co siedzi w środku każdego czatu, a nie to, z czym rozmawiamy. Rozkład płaski (żaden token powyżej 5%), a mimo to model musi coś wybrać — nie ma wbudowanego „nie wiem”. Pod rozkładem: cztery losowania z rozkładu modelu, kolejne ziarna 0–3, bez wybierania. Imiona są polskie, bo „Kowalskiego” brzmi po polsku: model zgaduje wiarygodnie. Tak powstają zmyślone cytowania. Teza slajdu: niepewność jest w rozkładzie (5% wobec 95% przy Pitagorasie), ale w napisanym tekście jej nie ma — każde z czterech zdań brzmi równie pewnie.
+
+Puenta na dole: w czatach i agentach zgadywanie widać dziś dużo rzadziej, z dwóch powodów. Trening: modele uczy się mówić „nie wiem” zamiast zgadywać (testy długo nagradzały zgadywanie). Architektura: użytkownik nie rozmawia z samym modelem — jest wyszukiwarka ze źródłami, uruchamianie kodu, rozumowanie ze sprawdzaniem siebie, zewnętrzny weryfikator. Tę architekturę zobaczymy w przebiegu agenta (część 2), weryfikator sympy w demo, a Lean jako weryfikator ostateczny na końcu.
+
+Problem nie znika, zmienia formę: w matematyce zostają cytowania z niszowej literatury (gdy model nie szuka), a u agentów deklaracje sukcesu bez pokrycia („zweryfikowane”, „testy przechodzą”). Dlatego w demo są etykiety i osobny weryfikator.
+:::
+
+<!-- Entropia 8,43 bita (wobec 0,56 przy Pitagorasie). Dokończenia obcięte przed kropką/nawiasem; pełne w narzedzia/tokeny.json. Trening przeciw zgadywaniu: OpenAI, „Why language models hallucinate” (Kalai i in., IX 2025) — przed wykładem potwierdzić. Celowo bez liczb (wskaźniki halucynacji zależą od testu, producenci podają je wybiórczo). -->
+
+## Skąd postęp w matematyce
+
+{{< include figury/_etapy-uczenia.md >}}
+
+::: big
+Postęp jest tam, gdzie jest sprawdzarka
+:::
+
+::: notes
+[opcja] Dwa etapy uczenia. Pretrening: model uczy się przewidywać następny token na ogromnej ilości tekstu — stąd język i wiedza, ale też zgadywanie z poprzedniego slajdu. Potem uczenie ze wzmocnieniem: model rozwiązuje zadania, sprawdzarka ocenia wynik, nagroda poprawia model. Tak powstają modele rozumujące, i to ten etap tłumaczy szybki postęp w matematyce.
+
+Sprawdzarka bywa dwojaka. Program sprawdza: gdy zadanie ma wynik liczbowy, wystarczy porównać odpowiedź (tak opisano DeepSeek-R1; przy kodzie — testy); dowód w Leanie sprawdza jądro Leana (AlphaProof i podobne systemy). Inny model ocenia: dowodu w języku naturalnym żaden program nie sprawdzi, więc ocenia go osobny model-weryfikator, wytrenowany na ocenianych dowodach (DeepSeekMath-V2, otwarty artykuł: złoto na poziomie IMO 2025, 118/120 na Putnamie 2024 — według autorów). Taki weryfikator sam może się mylić. Laboratoria zamknięte nie ujawniają szczegółów; przy złocie na IMO 2025 OpenAI i Google pisały tylko o nowych technikach uczenia ze wzmocnieniem, dowody były w języku naturalnym, bez Leana.
+
+Ten sam podział wróci: w moim workflow dowody sprawdza Verifier (inny model), a Lean go zastępuje (części 4 i 5).
+:::
+
+<!-- Źródła (sprawdzone 24.11.2026): DeepSeek-R1, Nature 645, 633–638 (2025), arXiv 2501.12948 — nagrody regułowe: poprawność końcowej odpowiedzi w zadanym formacie, testy przy kodzie; celowo bez neuronowego modelu nagrody (reward hacking). DeepSeekMath-V2, arXiv 2511.22570 (27.11.2025) — weryfikator LLM jako model nagrody dla generatora dowodów; złoto na poziomie IMO 2025 i CMO 2024, Putnam 2024 118/120 (wyniki autorów, przy dużym nakładzie obliczeń w czasie testu; brak niezależnego potwierdzenia). OpenAI, IMO 2025: 35/42, dowody w języku naturalnym, bez narzędzi, „general-purpose” techniki, szczegóły nieujawnione. Google DeepMind, blog 21.07.2025: Gemini Deep Think 35/42, „novel reinforcement learning techniques … theorem-proving data”, end-to-end w języku naturalnym. -->
+
+# Praktyka narzędzi {background-color="#1f4e79"}
+
+## Czat a agent
+
+{{< include figury/_czat-agent.md >}}
+
+::: notes
+[rdzeń] Czat wszyscy znają; mniej znane jest, co agent robi inaczej. Agent (Claude Code, Codex) pracuje na plikach projektu użytkownika i sam uruchamia narzędzia — Sage, Pythona, LaTeX, Leana, git — więc sam sprawdza swoją pracę, a ja sprawdzam wynik. Tu przełączyć się na terminal: demo działa od kilkunastu minut, widać agenta w akcji.
+
+Granica się zaciera: czaty szukają w sieci i uruchamiają Pythona — ale w swojej piaskownicy w chmurze, nie na moim dysku. Prawdziwa różnica to dostęp do mojego środowiska (mój Sage, moje repo, mój projekt w Leanie) i długa samodzielna pętla.
+
+Agent nie wymaga terminala. Claude Desktop (macOS, Windows): zakładka Code to Claude Code w oknie, z dostępem do lokalnych narzędzi; Cowork to agent dla nie-programistów w wybranym folderze, ale w izolowanej maszynie wirtualnej — lokalnego Sage nie uruchomi. Aplikacja Codex (macOS, Windows): wybieram folder projektu i tryb lokalny. Do tego rozszerzenia do VS Code (Claude Code, Codex), działające też na Linuksie. Sam pracuję w terminalu; aplikacji nie używałem, ale dla wielu będą wygodniejsze.
+
+Plan awaryjny, gdyby demo na żywo nie ruszyło — przebieg jednego wykonawcy z próby 20.11: czyta zadanie i dane → pisze skrypt szukaj.py → uruchamia (Python + sympy) → sprawdza weryfikatorem: „Stopień 9 zweryfikowany.” → zapisuje rozwiązanie i notatki → rozszerza szukanie, uruchamia, poprawia notatki → raportuje: „Mój wynik to automorfizm stopnia 9 (wcześniej najlepszy był 25).”
+:::
+
+<!-- Źródło linijki i planu awaryjnego: ~/demo-przebiegi/1120-092109-proba/logi/iter01_zad3.jsonl (13 wywołań narzędzi, 193 s, 0,68 USD wg cen API); cytaty dosłowne. Wcześniejsza wersja slajdu (dymki czatu + 7 kroków agenta) zastąpiona tabelą różnic 20.11: czat wszyscy znają, przebieg widać na żywo. Aplikacje (sprawdzone 20.11.2026): Cowork na Windows od 10.02.2026, ogólnie dostępny dla płatnych planów od IV 2026 (claude.com/blog/cowork-research-preview, support.claude.com/en/articles/13345190, eWeek); izolacja w VM wg poradników (thenewstack.io), nie wg dokumentacji — przed wykładem potwierdzić. Zakładka Code w Claude Desktop: code.claude.com/docs/en/desktop. Codex app: macOS (II 2026), Windows od 4.03.2026, Linux jeszcze nie (openai.com/index/introducing-the-codex-app, developers.openai.com/codex/app). Claude Desktop na Linuksa: wg centrum pomocy beta, inne źródła przeczą. -->
+
+## Limity i kontekst
+
+{{< include figury/_limity.md >}}
+
+::: notes
+[opcja] Dwa techniczne ograniczenia, o które potyka się każdy użytkownik. Limit użycia: abonament nie daje nieograniczonej pracy; liczy się zużycie tokenów w oknie 5-godzinnym i tygodniowym (tak u Claude i w Codeksie; progi zależą od planu i się zmieniają). Zużycie zależy od długości sesji, nie od liczby pytań: każde wywołanie modelu przesyła mu cały dotychczasowy kontekst. Kontekst: model nie pamięta niczego poza tym, co jest w bieżącej sesji. Pliki trafiają tam tylko wtedy, gdy agent je przeczyta, i często tylko we fragmencie. Gdy kontekst się zapełni, Claude Code (i Codex) automatycznie streszcza dotychczasową sesję i pracuje dalej na streszczeniu; można to też zrobić ręcznie (/compact). Szczegóły giną. Przygotowując ten wykład, sam to przeszedłem: sesja z agentem została w połowie automatycznie streszczona.
+
+Rysunek z próby demo 24.11. Lewa strona: jeden wykonawca z iteracji 4, jedno zadanie, osobna sesja od pustego kontekstu, ok. 8 min. Model wywołano 21 razy: po każdym z 20 użyć narzędzi (Sage, czytanie i zapis plików) program agenta dopisuje wynik do kontekstu i wywołuje model ponownie, a ten wczytuje całą dotychczasową sesję od nowa: na dole stały start (instrukcje, opis narzędzi, plik projektu, ok. 26 tys. tokenów), na nim to, co sesja już przeczytała i napisała. Zużycie to suma słupków, więc rośnie szybciej niż długość sesji: 840 tys. wczytanych przy 11 tys. napisanych. Do pojemności kontekstu (ok. 1 mln) ta sesja była daleko; przy długiej pracy dochodzi się do niej i agent streszcza sesję. Prawa strona: schemat okien limitu — po wyczerpaniu okna czeka się do następnego; nad tym limit tygodniowy. Dół: cała próba, 21 osobnych sesji (5 iteracji × planista i trzech wykonawców, plus redaktor) — agenci czytają ok. 40 razy więcej, niż piszą; dlatego zużywają limit znacznie szybciej niż czat. Osobne sesje chronią kontekst, ale nie limit: wszystkie liczą się do tego samego konta. Wniosek na następny slajd: to, co ma przetrwać, trzeba zapisać w plikach.
+:::
+
+<!-- Źródło rysunku: ~/demo-przebiegi/1124-145322-test/logi/*.jsonl (próba 24.11, 50 min, 11,32 USD wg cen API): sesja iter04_zad1, kontekst na wywołanie modelu 26 093 → 47 234, suma 840 493, napisane 10 826; cała próba 21 sesji, wczytane 8 386 150, napisane 211 715; kontekst na sesję 38–68 tys. Dane wpisane w narzedzia/generuj_figury.py (LIMITY_*). Wcześniej (slajd tekstowy) ~/demo-przebiegi/1120-092109-proba/logi/*.jsonl, 21 sesji: wejście 8 689 478 tokenów (w tym 8 006 206 z pamięci podręcznej, 682 824 zapisanych do niej, 448 bez niej), wyjście 208 779; maksymalny kontekst na sesję (wejście ostatniego wywołania modelu) 35 784–72 186. Kontekst 1 mln tokenów: claude.com/pricing („Up to 1M, varies by model”), platform.claude.com/docs/en/models/overview. Okno 5 h + tygodniowe: support.claude.com/en/articles/11145838 (Claude); Codex ma podobne. Szczegóły planów i cen usunięte ze slajdu 20.11 (prośba autora); poprzednio: Pro 20, Max 100, Ultra 200 USD; ChatGPT Plus 20, Pro od 100; koszt demo 11,88 USD wg cen API. -->
+
+## AGENTS.md
+
+::: opis-agents
+zwykły plik tekstowy w katalogu projektu; agent czyta go na starcie każdej sesji
+:::
+
+```{=html}
+<pre class="plik-agents"><span class="naglowek"># AGENTS.md</span>
+
+Projekt: artykuł (tekst w tekst/, obliczenia w sage/).
+
+- Obliczenia w Sage; każdy wynik ze skryptem, który go odtwarza.
+- Twierdzenie bez pełnego dowodu oznaczaj jako HIPOTEZA.
+- Na koniec sesji dopisz do DZIENNIK.md, co zrobiłeś i co zostało.</pre>
+```
+
+::: nazwy-plikow
+[ta sama idea, różne nazwy:]{.wstep}
+[**AGENTS.md**]{.n} [Codex, Copilot, Cursor, VS Code i in.]{.k}
+[**CLAUDE.md**]{.n} [Claude Code (bez niego czyta AGENTS.md)]{.k}
+[**GEMINI.md**]{.n} [Gemini CLI]{.k}
+:::
+
+::: big
+Pamięć jest w plikach
+:::
+
+::: notes
+[opcja] Każda sesja zaczyna od zera. To, co agent ma wiedzieć — zasady, stan pracy — musi być w plikach: plik instrukcji czytany automatycznie na starcie i notatki w repozytorium (tu: dziennik, który agent sam uzupełnia). Przykład poglądowy: nie ma kanonicznego schematu, to zwykły tekst. AGENTS.md to otwarty format, który rozumie większość narzędzi; Claude Code ma własny CLAUDE.md, a AGENTS.md czyta, gdy CLAUDE.md nie ma. Plik instrukcji demo jest dłuższy — etykiety z niego wrócą w części o pracy badawczej. Jak długi i szczegółowy powinien być taki plik — praktycy się różnią.
+:::
+
+<!-- AGENTS.md: format OpenAI (VIII 2025), przekazany Agentic AI Foundation (Linux Foundation, 9.12.2025); wspierają m.in. Codex, GitHub Copilot, Cursor, VS Code, Gemini CLI (opt-in, domyślnie GEMINI.md) — openai.com/index/agentic-ai-foundation, socket.dev/blog/agents-md-gains-traction-as-an-open-format-for-ai-coding-agents. Claude Code: AGENTS.md jako zapasowy, gdy brak CLAUDE.md, od 2.1.277 (18.09.2026), kolejność do zmiany w /config — infoworld.com/article/4224410, devops.com (źródła wtórne; przed wykładem potwierdzić w changelogu Anthropic). Lokalnie zainstalowany Claude Code 2.1.329. Przykład na slajdzie poglądowy, nie z demo (decyzja 20.11: idea zamiast prawdziwego fragmentu CLAUDE.md demo). -->
+
+## Git: śledzenie zmian
+
+{{< include figury/_git-role.md >}}
+
+::: notes
+[rdzeń; 2–3 min, bez składni] Wersje plików i tak kontrolujemy — nadając nazwy: artykul_v2, artykul_final, artykul_final_popr. To jest dokładnie idea gita (migawki stanu), tylko ręcznie i dla jednego pliku. Przy agencie to nie działa: w próbie demo każda iteracja zmieniała 34–53 pliki co 5–14 minut. Git robi te migawki automatycznie i dla wszystkich plików naraz.
+
+Trzy role przy pracy z agentem:
+1. Przed zadaniem punkt kontrolny — jeśli agent coś zepsuje, jeden ruch wstecz.
+2. Po zadaniu diff: co agent naprawdę zmienił. To sprawdza jego raport — pamiętamy deklaracje sukcesu bez pokrycia.
+3. Historia: następna sesja (albo inny agent) czyta, co już zrobiono — pamięć jest w plikach.
+
+Gita nie trzeba umieć: komendy wykonuje agent (wystarczy poprosić albo zapisać w AGENTS.md); diff czyta się wygodnie w VS Code albo na GitHubie. W demo commity robił skrypt run.sh po każdej iteracji, agenci mieli zakaz.
+:::
+
+<!-- Dane: git log --shortstat w ~/demo-przebiegi/1120-092109-proba (8 commitów 09:21–10:11; liczby plików 43, 53, 39, 37, 41, 34, 9, 18, w tym logi i stan). Commity: run.sh (git add -A; git commit); CLAUDE.md demo: „Nie wykonuj git commit ani git push — robi to zarządca”. Gałąź i współautor usunięte 20.11 (ogólnogitowe, w demo ich nie było). -->
+
+# Zastosowania niekontrowersyjne {background-color="#1f4e79"}
+
+## Literatura
+
+::: czat-literatura
+::: {.dymek .ja}
+Jak duży może być stosunek liczby Milnora do liczby Tjurina dla izolowanej osobliwości płaskiej krzywej? Co wiadomo i&nbsp;od kiedy? Podaj oryginalne prace. Odpowiedz zwięźle.
+:::
+::: {.dymek .model}
+Dla każdej izolowanej osobliwości zespolonej krzywej płaskiej zachodzi **$1\le\mu/\tau<4/3$**; **$4/3$ jest nieosiąganym supremum**, także dla krzywych nierozkładalnych. Dowód w&nbsp;pełnej ogólności znany od **października 2019**, druk **2022**. [journalofsing.org]{.chip}
+
+- **2017 (druk 2018).** Dimca i&nbsp;Greuel pytają o&nbsp;$3\mu<4\tau$; w&nbsp;przykładzie 4.1 dla $f_m=x^{2m+1}+x^my^{m+1}+y^{2m}$ mamy $\mu/\tau=\frac43-\frac{2}{3m}$. [arxiv.org]{.chip}
+- **2018–2019.** Almirón i&nbsp;Blanco: przypadek półkwazijednorodny. W&nbsp;kwietniu 2019 trzy dowody dla dowolnej gałęzi: Alberich-Carramiñana–Almirón–Blanco–Melle-Hernández, Genzmer–Hernandes, Wang. [arxiv.org]{.chip}
+- **2019 (druk 2022).** Pełny dowód, także dla wielu gałęzi: Almirón, *Math. Nachr.* **295** (2022), 1254–1263; preprint z&nbsp;28.10.2019. [arxiv.org]{.chip}
+:::
+::: podpis-czatu
+czat z&nbsp;wyszukiwarką (ChatGPT), odpowiedź lekko skrócona; fakty zgodne z&nbsp;arXiv i&nbsp;zbMATH (sprawdził osobny agent)
+:::
+:::
+
+::: notes
+[rdzeń] Prawdziwy dialog w ChatGPT z wyszukiwarką (odpowiedź lekko skrócona, linki jako „chipy” jak w interfejsie). Pytanie celowo bez nazwisk i&nbsp;bez nazwy problemu („pytanie Dimki–Greuela”, „problem 4/3”), więc nie ma oczywistego zapytania do zbMATH. Model sam rozpoznał problem i&nbsp;odtworzył historię: Dimca–Greuel, Almirón–Blanco, trzy dowody dla gałęzi w&nbsp;dwa tygodnie kwietnia 2019, Almirón dla przypadku ogólnego. Dłuższa wersja (claude -p, w&nbsp;narzedzia/) dodaje Saito, Liu i&nbsp;hipotezę 3/2 w&nbsp;ℂ³.
+
+Weryfikacja: osobny agent, bez mojej oceny, porównał wszystkie 9 pozycji z dłuższej wersji (pokrywają fakty ze slajdu) z&nbsp;zbMATH i&nbsp;arXiv. Wszystkie istnieją, dane się zgadzają. Drobiazgi: Almirón–Blanco obejmuje też jedną parę Puiseux; Wang ukazał się (Int. J. Math. 31, 2020); Genzmer–Hernandes w&nbsp;arXiv ma inną kolejność autorów. To jest „wiele sit” w&nbsp;małej skali; sens matematyczny i&nbsp;tak oceniam ja.
+:::
+
+<!-- Na slajdzie: odpowiedź ChatGPT wklejona przez autora 22.11.2026. Dłuższe odpowiedzi: narzedzia/czat-literatura-mu-tau.json ( claude -p z WebSearch i WebFetch, 22.11.2026, 185 s, 8 tur, 0,54 USD wg cen API) i narzedzia/czat-literatura-stabilizator.json (zapas: Stab(x²+y³) ≅ μ₆, Blanc–Stampfli 2015; 275 s, 15 tur, 0,79 USD; odnośniki niesprawdzone). Poprzednia wersja slajdu (Jung–van der Kulk): narzedzia/czat-literatura.json. Weryfikacja 22.11.2026 (agent, zbMATH API + arXiv API, PDF-y 1709.01451 i 1910.12843): Saito Invent. Math. 14 (1971) 123–142; Liu CRAS 356 (2018) 963–966; Dimca–Greuel J. Singul. 18 (2018) 114–118, Question 4.2, Example 4.1; Almirón–Blanco CRAS 357 (2019) 205–208; ACABMH Indiana 70(4) (2021) 1211–1220, arXiv 4.04.2019; Genzmer–Hernandes TAMS 373(5) (2020) 3693–3707, arXiv 7.04.2019; Wang Int. J. Math. 31(12) (2020) 2050093, arXiv 18.04.2019; Almirón Math. Nachr. 295(7) (2022) 1254–1263, Conjecture 3 (3/2); przegląd Almirón, Trends Math. Res. Perspect. CRM Barc. 15 (2021) 139–143. Treści Saito nie czytano (tylko rekord). -->
+
+## Tekst i LaTeX
+
+::: latex-schemat
+::: {.krok .polecenie}
+[polecenie]{.etykieta}
+
+`zamien Lemma \ref itp na \cref, pdf ma wygladac tak samo`
+:::
+::: {.strzalka}
+→
+:::
+::: {.krok .agent}
+[agent]{.etykieta}
+
+<pre class="stat">preamble.tex          17 <span class="plus">+</span>
+equality.tex         102 <span class="plus">++++</span><span class="minus">-----</span>
+mixed-mult.tex        49 <span class="plus">++</span><span class="minus">--</span>
+introduction.tex       4 <span class="plus">+</span><span class="minus">-</span></pre>
+
+kompiluje, porównuje tekst PDF przed i&nbsp;po: bez różnic · 4&nbsp;min
+:::
+:::
+
+::: {.krok .diff}
+[git diff]{.etykieta} &ensp; [76 takich zmian]{.ile}
+
+<pre class="diff"><span class="minus">- By Lemma \ref{lem: values on m-primary ideals} 1)--2),</span><span class="plus">+ By \cref{lem: values on m-primary ideals} 1)--2),</span><span class="minus">- Theorems \ref{thm: equality power} and \ref{thm: equality root}</span><span class="plus">+ \cref{thm: equality power,thm: equality root}</span></pre>
+
+:::
+
+::: {.latex-decyzja}
+Przeglądam zmiany (`git diff`), potem przyjmuję je (`git commit`) albo cofam (`git restore`)
+:::
+
+::: notes
+[opcja] Prawdziwy przebieg na kopii repo pracy o&nbsp;nierówności Muirheada; polecenie dosłowne, tak jak się je wpisuje. cleveref: pakiet, który sam dopisuje „Lemma”, „Theorem” przed numerem. 76 odwołań w&nbsp;3 plikach plus preambuła — ręcznie pół godziny nudnej, podatnej na błędy roboty. Agent sam skompilował i&nbsp;porównał tekst PDF przed i&nbsp;po, sam znalazł dwie pułapki (cleveref wstawia twardą spację, co przesuwało łamanie wierszy; sortuje numery w&nbsp;„Theorems 27 and 25”) i&nbsp;obie wyłączył. Strażnikiem jest git: każda zmiana widoczna w&nbsp;diffie, cofnięcie to jedno polecenie. Różnica względem slajdu o&nbsp;gicie: tam role, tu codzienna edycja.
+:::
+
+<!-- Przebieg: claude -p w kopii ~/Dokumenty/publikacje/muirhead (paper/), 22.11.2026, 252 s, 59 tur, 1,20 USD wg cen API; narzędzia: edycja plików, latexmk, pdftotext, diff, git diff. Polecenie na slajdzie dosłowne. Pełny raport: narzedzia/latex-cref.json, pełny diff: narzedzia/latex-cref.diff. Oryginalne repo nietknięte. Statystyki z git diff --stat (nazwa mixed-multiplicities.tex skrócona). Wcześniejszy przebieg z wygładzonym poleceniem zastąpiony. -->
+
+## Kod: Sage i SageManifolds
+
+::: dwa-sage
+::: kolumna
+::: {.krok .polecenie}
+`policz w sage mu i tau dla x^(2m+1)+x^m*y^(m+1)+y^(2m), m=2..8, czy mu/tau=4/3-2/(3m)?`
+:::
+<pre class="kod">singular.eval("ring r = 0,(x,y),ds;")
+mu  = ZZ(singular.eval("milnor(f);"))
+tau = ZZ(singular.eval("tjurina(f);"))</pre>
+
+| m   | 2  | 3    | 4   | 5   | 6    | 7     | 8   |
+|-----|----|------|-----|-----|------|-------|-----|
+| μ   | 12 | 30   | 56  | 90  | 132  | 182   | 240 |
+| τ   | 12 | 27   | 48  | 75  | 108  | 147   | 192 |
+| μ/τ | 1  | 10/9 | 7/6 | 6/5 | 11/9 | 26/21 | 5/4 |
+:::
+::: kolumna
+::: {.krok .polecenie}
+`sprawdz w sage (manifolds) ze metryka schwarzschilda jest ricci-plaska i policz skalar kretschmanna`
+:::
+<pre class="kod">g = M.metric(); g[0,0] = -(1-2*m/r); ...
+Ric = g.ricci()
+Rdown = g.riemann().down(g)
+Rup = Rdown.up(g)
+K = Rdown.contract(0,1,2,3, Rup, 0,1,2,3)</pre>
+
+<pre class="kod wyj">Ricci == 0: True
+R scalar: 0
+Kretschmann: 48*m^2/r^6</pre>
+:::
+:::
+
+::: notes
+[opcja] Dwa prawdziwe przebiegi, polecenia dosłowne, wpisane tak, jak się naprawdę pisze. Agent pisze kod, uruchamia go i czyta wynik — czat napisałby kod, ale uruchomiłby go najwyżej w swojej piaskownicy w chmurze, nie w moim Sage.
+
+Lewa strona domyka slajd o literaturze: tam model podał wzór z pracy, tu agent go sprawdza rachunkiem. Sam wybrał porządek lokalny (ds; bez niego liczyłby globalnie i łapał inne punkty krytyczne) i sam sprawdził wynik drugą metodą (vdim bazy standardowej).
+
+Prawa strona: geometria różniczkowa — rozmaitość lorentzowska, tensory, kontrakcje. Tensor Ricciego zerowy, skalar Kretschmanna 48m²/r⁶ rozbiega się tylko w r → 0, więc r = 2m to osobliwość współrzędnych (agent sam to zauważył). SageManifolds wróci przy geometrii różniczkowej w mathlibie.
+:::
+
+<!-- Lewa: claude -p, 22.11.2026, 36 s, 6 tur, 0,20 USD wg cen API; skrypt narzedzia/mutau.sage (na slajdzie 3 linie, w oryginale w pętli po m), raport narzedzia/sage-mutau.json; wartości zgodne z Dimca–Greuel, Example 4.1 (μ = 2m(2m−1), τ = 3m²). Prawa: claude -p, Sage 10.3, 22.11.2026, 38 s, 7 tur, 0,19 USD; skrypt narzedzia/schw.sage (na slajdzie skrócony: definicja metryki w jednej linii z ..., bez print), wynik dosłowny (bez g.display()), uruchomienie kontrolne 7 s; raport narzedzia/sagemanifolds-schw.json. Połączone z dwóch osobnych slajdów 22.11.2026. -->
+
+## Rysunki
+
+::: rysunek-schemat
+::: kolumna-lewa
+::: {.krok .polecenie}
+[polecenie]{.etykieta}
+
+`narysuj w tikz wielokat newtona dla x^7+x^3y^4+y^6, do artykulu. skompiluj i obejrzyj czy dobrze wyglada`
+:::
+
+::: {.krok .agent}
+[agent]{.etykieta}
+
+pisze TikZ, kompiluje, ogląda wynik jako obraz · 1&nbsp;min
+:::
+:::
+::: kolumna-prawa
+![](img/newton-tikz.svg)
+:::
+:::
+
+::: notes
+[opcja] Prawdziwy przebieg, polecenie dosłowne. Agent pisze kod TikZ, kompiluje i&nbsp;— to jest nowe — sam ogląda wynik jako obraz, więc poprawia nachodzące etykiety, zanim cokolwiek zobaczę. Przy okazji sprawdził matematykę: (3,4) leży nad krawędzią, bo 3/7 + 4/6 &gt; 1, więc część główna to x⁷ + y⁶ (ten sam przykład Dimki–Greuela, m&nbsp;=&nbsp;3). Rysunki w&nbsp;tej prezentacji też generuje skrypt napisany przez agenta.
+:::
+
+<!-- Przebieg: claude -p z uprawnieniem do pdflatex i pdftoppm, 22.11.2026, 61 s, 10 tur, 0,27 USD wg cen API; polecenie dosłowne. Kod: narzedzia/newton.tex; raport: narzedzia/tikz-newton.json. Rysunek: PDF agenta przekonwertowany pdftocairo -svg bez zmian. -->
+
+# Praca badawcza {background-color="#1f4e79"}
+
+## Stan sztuki
+
+::: os-2026
+::: karta-2026
+[VII 2026]{.data}
+
+**Hipoteza jakobianowa** obalona w&nbsp;ℂ³
+
+[Alpöge + Claude]{.kto}
+
+[jawny wzór; sprawdza każdy CAS, też Isabelle]{.jak}
+:::
+::: karta-2026
+[IX 2026]{.data}
+
+**Navier–Stokes:** wybuch w&nbsp;skończonym czasie
+
+[OpenAI, ok. 10&nbsp;000 agentów]{.kto}
+
+[166 stron + Lean; Lean ≠ praca (Cambridge); nierozstrzygnięte]{.jak}
+:::
+::: karta-2026
+[X 2026]{.data}
+
+**722 prace** naraz, m.in. quasi-RH (brak zer dla Re&nbsp;s&nbsp;>&nbsp;7/8) i&nbsp;dowód hipotezy Unique Games
+
+[OpenAI]{.kto}
+
+[główne twierdzenia w&nbsp;Lean; 3 prace wycofane; bez recenzji]{.jak}
+:::
+::: karta-2026
+[X 2026]{.data}
+
+**ETH obalona:** 3‑SAT w&nbsp;czasie 2^o(n)^
+
+[OpenAI i&nbsp;Claude, niezależnie]{.kto}
+
+[oba dowody w&nbsp;Lean; recenzja w&nbsp;toku]{.jak}
+:::
+::: karta-2026
+[XI 2026]{.data}
+
+**Hipoteza Riemanna**
+
+[Alpöge + Claude]{.kto}
+
+[17 mln linii Lean, certyfikat Lean FRO i&nbsp;Mathlib; pracy w&nbsp;prozie brak]{.jak}
+:::
+:::
+
+::: os-2026-dol
+FrontierMath (najtrudniejszy poziom): 100% od IX 2026 · problemy Erdősa: najlepszy model 3 z&nbsp;68
+:::
+
+::: notes
+[opcja] Pięć wydarzeń z&nbsp;tego roku; przy każdym najważniejsze: jak sprawdzone. Szczegóły i&nbsp;historia — wykład z&nbsp;23.10 (`../AI_math`).
+
+- Jakobian (20.07): kontrprzykład w&nbsp;ℂ³ (stopnie 7, 6, 4), Levent Alpöge z&nbsp;Claude Fable 5; wyznacznik −2, trzy punkty w&nbsp;jeden. Niezależna weryfikacja w&nbsp;Isabelle/HOL (AFP), nieskończone rodziny (arXiv 2608.00222). Dwie zmienne — otwarte. Ten sam świat co nasze demo: automorfizmy wielomianowe.
+- Navier–Stokes (8.09): OpenAI, ok. 10&nbsp;000 agentów; wybuch przy gładkiej sile zewnętrznej (wariant C Claya). Bastounis–Circelli–Hansen (arXiv 2610.08144): wersja w&nbsp;Lean nie odpowiada pracy (lemat 8.6). Clay: nagroda nieprzyznana. Wraca przy Lean.
+- 722 prace (6.10): ok. 4000 problemów, 372 rodziny wyników; 3 wycofane (błąd znaku), zostało 719; pole statusu w&nbsp;repozytorium „unchecked”; Tao do 15.10 przejrzał ok. 10. Quasi-RH (praca z 30.09): półpłaszczyzna bez zer Re&nbsp;s&nbsp;>&nbsp;7/8 dla ζ i&nbsp;wszystkich funkcji L Dirichleta, sformalizowana w&nbsp;Lean (lean/docs/003.md); późniejsza wersja z&nbsp;11/12 bez Lean. „The Unique Games Theorem” (23.09): redukcja 3SAT → unique games z&nbsp;dowolnymi ε, δ, w&nbsp;Lean razem z&nbsp;wnioskami (Max-Cut poza α_GW, Vertex Cover 2); Dana Moshkovitz: tekst „so horribly written that it's impossible to read it without AI help”. W&nbsp;tym samym zbiorze m.in. kasowanie Zariskiego (wymiar 4 nad ℂ) i&nbsp;kontrprzykłady do hipotez Kaplansky'ego.
+- ETH (X 2026): Claude (anthropics/formal-math, katalog eth; „discovered by an internal research Claude model”) — deterministyczny 3-SAT w&nbsp;2^o(n), #3-SAT w&nbsp;2^O(n log log n/√log n); OpenAI (26.10, „The Exponential Time Hypothesis is False”) — odkrycie 16.10 wg OpenAI, Lean ze słabszym oszacowaniem niż w&nbsp;pracy, weryfikację prowadzą Impagliazzo, Paturi, Williams. Oba w&nbsp;Lean; recenzji brak, ale społeczność już na tym buduje (MIT Hardness Group, arXiv 2611.02650: „While … ETH is false”).
+- RH (20–21.11): Alpöge, tylko biblioteka Lean (17 mln linii, 175 187 modułów), bez pracy — w&nbsp;nocie: „Claude far outpaced me near the finish line”; przypis o&nbsp;wersji tekstowej na „250 000+ stron” to żart (autor wyjaśnił to potem na X), nie zapowiedź pracy. Oświadczenie Lean FRO i&nbsp;Mathlib (21.11): „certify that both the statement and the proof … are correct”. Sutherland (MIT): kompilacja, aksjomaty standardowe, kilka niezależnych checkerów; część kontroli jeszcze w&nbsp;toku (22.11). Zakres GRH: tylko funkcje L Dirichleta. Tego samego dnia ludzki szkic GRH (Masullo, Stanford) — w&nbsp;ciągu kilku godzin usterki zgłoszone przy pomocy AI. Wraca przy Lean.
+
+Stopka: dwa pomiary Epoch AI. FrontierMath, najtrudniejszy poziom (zadania badawcze z&nbsp;jedną sprawdzalną odpowiedzią): 100% od września 2026. FrontierMath Erdős: 68 otwartych problemów Erdősa, dowód albo kontrprzykład w&nbsp;Lean — najlepszy model 3 z&nbsp;68 (dane z&nbsp;29.10). Szczegóły w&nbsp;wykładzie z&nbsp;23.10.
+:::
+
+<!-- Źródła (sprawdzone 22.11.2026): RH — leanprover-community.github.io/blog/posts/riemann-hypothesis/ (21.11), math.mit.edu/~drew/grh/ (22.11 16:20 UTC), alpo.ge/remark.pdf; archiwum ../RH zgodne z sha256 u Sutherlanda (9631b4f0…49c7fc, 239 275 554 B); Masullo: math216.wordpress.com/2026/11/20/hurried-announcement-alessandro-masullo-grh/. Jakobian: isa-afp.org/entries/Jacobian_Counterexample.html, arXiv 2608.00222. Navier–Stokes: arXiv 2610.08144, NPR 22.09; nowszych zmian nie znaleziono. 722: tech-insider.org (wycofania), github.com/openai/math. Erdős: epoch.ai/benchmarks/frontiermath-erdos (dane z 29.10). Quasi-RH i UGC: github.com/openai/math, preprints/The-Quasi-Riemann-Hypothesis-September-30-2026, preprints/The-Unique-Games-Theorem-September-23-2026, lean/docs/003.md i 102.md (sprawdzone przez gh api). ETH: github.com/anthropics/formal-math/tree/16a5ce4/eth, openai.com/index/building-scientific-understanding-with-academic-communities/, github.com/openai/math lean/docs/378.md, arXiv 2611.02650, 2610.41622; Wikipedia (20.11): bez recenzji. Reszta jak w ../AI_math/slajdy.qmd. -->
+
+## Demo: przypomnienie
+
+{{< include figury/_demo-architektura.md >}}
+
+::: {.big .architektura-puenta}
+Modele nie rozmawiają ze sobą: piszą i czytają pliki
+:::
+
+::: notes
+[opcja] Ten sam schemat co na początku, żeby było jasne, na co patrzymy w wynikach. W próbie 24.11: 5 iteracji, w każdej planista i trzech wykonawców, na koniec redaktor — razem 21 osobnych sesji, 50 min. Na żywo liczby wyjdą inne.
+:::
+
+## Demo: co zrobili agenci
+
+::: demo-wynik
+::: {.big .demo-liczba}
+minimalny stopień: **8 albo 9** [(start: 25)]{.przyg}
+:::
+
+::: demo-wiersze
+[ZWERYFIKOWANE]{.et .et-zw} stopień 9 znaleziony w&nbsp;5.&nbsp;minucie
+
+[UDOWODNIONE]{.et .et-ud} stopień ≥&nbsp;8 (modulo Jung–van der Kulk)
+
+[OBLICZENIOWE]{.et .et-ob} stopień 8: 7 z&nbsp;8 rodzin wykluczonych (bazy Gröbnera nad&nbsp;ℚ)
+
+[HIPOTEZA]{.et .et-hi} ostatnia rodzina: krzywa bez punktów wymiernych
+:::
+
+::: demo-stopka
+próba 20.11: 50&nbsp;min · 5 iteracji · 21 sesji agentów · ok. 12&nbsp;USD
+:::
+:::
+
+::: notes
+[rdzeń] Na żywo: przełączyć wejście rzutnika i&nbsp;pokazać bieżący stan przebiegu (raport PDF jest pushowany po każdym etapie); raport końcowy w&nbsp;dyskusji. Ten slajd to zapas — wynik próby z&nbsp;20.11; dziś agenci zaczynają od zera, więc mogą dojść dalej albo mniej daleko.
+
+Przebieg próby: w&nbsp;5. minucie stopień 9 (wielostopień (3,3): afiniczne ∘ trójkątne st. 3 ∘ diag ∘ trójkątne st. 3 ∘ afiniczne) i&nbsp;potem bez zmian. Dolne ograniczenie: kluczowa obstrukcja to dodatnia określoność formy w₁² + w₁w₂ + w₂² nad ℚ (nad ℚ(√−3) stopień 4 jest możliwy — obstrukcja arytmetyczna, z&nbsp;symetrii ℤ₃). Stopień 8 tylko dla wielostopnia (2,2,2): 8 rodzin („map”), 7 wykluczonych rachunkiem nad ℚ; ostatnia — mod p krzywa nad t₃² + t₃ + 1 = 0, punkty mod p dają automorfizmy stopnia 8 mod p; brak punktów wymiernych to hipoteza. Uczciwie otwarty koniec: punkty wymierne jednej konkretnej rozmaitości.
+
+Dla tej sali pokazać: dziennik planisty (stan/dziennik.md), raport weryfikatora, historię commitów (powrót do gita).
+:::
+
+<!-- Źródło: ~/demo-przebiegi/1120-092109-proba (raport.pdf, stan/historia.csv: 0→25, 5→9, dalej 9; stan/dziennik.md); przygotowania-demo.md (20.11): 09:21–10:11, 5 iteracji, 21 sesji, koszt ok. 11,90 USD wg cen API. -->
+
+## Skąd te etykiety
+
+:::: etykiety-zrodla
+::: {.zrodlo .zrodlo-program}
+[program]{.etykieta}
+
+[ZWERYFIKOWANE]{.et .et-zw}
+
+nadaje **tylko weryfikator**: zwykły program (SymPy), skopiowany przed startem, więc agenci nie mogą go zmienić
+
+dokładnie nad&nbsp;ℚ sprawdza odwracalność, F(p~i~)&nbsp;=&nbsp;q~i~ i&nbsp;stopień
+:::
+
+::: {.zrodlo .zrodlo-agenci}
+[agenci]{.etykieta}
+
+[UDOWODNIONE]{.et .et-ud} zapisane rozumowanie
+
+[OBLICZENIOWE]{.et .et-ob} skrypt i&nbsp;dokładny zakres przeszukania
+
+[HIPOTEZA]{.et .et-hi} wszystko inne
+
+wpisują **sami wykonawcy**, według reguł z&nbsp;pliku instrukcji; żaden program tego nie sprawdza
+:::
+::::
+
+::: {.etykiety-cytat}
+„Nigdy nie pisz »minimalny stopień« bez dowodu ograniczenia dolnego; pisz »najniższy znaleziony«.”
+[z pliku instrukcji demo]{.przyg}
+:::
+
+::: notes
+[rdzeń] Na poprzednim slajdzie etykiety wyglądały tak samo; tu: kto je nadaje. Lewo: ZWERYFIKOWANE nadaje tylko weryfikator — zwykły program, nie model: sprawdza, że współczynniki są wymierne, że odwrotność jest wielomianowa (dla złożeń czynników afinicznych i&nbsp;trójkątnych z&nbsp;konstrukcji, w&nbsp;postaci jawnej G∘F = F∘G = id), że F(pᵢ) = qᵢ dokładnie i&nbsp;jaki jest stopień. Skrypt run.sh uruchamia kopię zrobioną przed startem, więc agent nie może „poprawić” weryfikatora, żeby przyjął jego wynik. Liczby w&nbsp;raporcie pochodzą tylko stąd.
+
+Prawo: pozostałe trzy etykiety to deklaracje samych agentów, według reguł z&nbsp;pliku instrukcji. Mogą być przesadzone. W&nbsp;próbie 20.11 planista zlecił dwa osobne audyty dowodu ograniczenia dolnego — ale to była jego decyzja, nie mechanizm. Etykieta mówi, ile wiadomo o&nbsp;każdym zdaniu i&nbsp;co trzeba jeszcze sprawdzić samemu: ZWERYFIKOWANE nie trzeba, resztę tak.
+
+Na dole reguła z&nbsp;pliku instrukcji. Bez niej agent chętnie ogłasza „minimalny stopień 9”, mając tylko przykład stopnia 9; wynik negatywny dla podklasy to nie ograniczenie dolne.
+:::
+
+<!-- Źródła: demo-automorfizmy/CLAUDE.md (etykiety, wiersze 26–36), demo-automorfizmy/narzedzia/verify.py (docstring), prompty/wykonawca.md (wykonawca wpisuje UDOWODNIONE|OBLICZENIOWE|HIPOTEZA w wynik.json), prompty/redaktor.md (stopnie tylko ze stan/zweryfikowane.json). Audyty: w próbie 20.11 dwa niezależne audyty dowodu deg ≥ 8, zlecone przez planistę (przygotowania-demo.md); w promptach nie ma stałej roli audytora. -->
+
+## Przykładowy workflow
+
+::: workflow-dag
+![](img/dag-m4-llm-wyciety.svg)
+:::
+
+::: workflow-karty
+::: {.krok .wf-karta}
+[stan pracy]{.etykieta}
+
+LaTeX + graf zależności (DAG), 21 węzłów; niebieskie: sformułowania, które sprawdza użytkownik
+:::
+::: {.krok .wf-karta}
+[role]{.etykieta}
+
+Solver pisze, Verifier sprawdza w&nbsp;osobnej sesji, raport zostaje w&nbsp;repo
+:::
+::: {.krok .wf-karta}
+[przykład]{.etykieta}
+
+LEM-01: Verifier znalazł lukę (H&nbsp;=&nbsp;0) → poprawka → druga kontrola → verified
+:::
+:::
+
+::: {.workflow-regula}
+Zmiana węzła: traci status *verified*, zależne wracają do sprawdzenia
+:::
+
+::: notes
+[rdzeń] Ten sam problem co w&nbsp;demo, dla 4 punktów: D(4) = 9. Agenci w&nbsp;nocnym eksperymencie zostawili materiał; z&nbsp;niego powstaje praca prowadzona według protokołu (`math_agentic_workflow`).
+
+Źródła prawdy: LaTeX, DAG.yaml (zależności i&nbsp;statusy), OPEN.md, DECISIONS.md, skrypty; historia rozmów z&nbsp;modelami nie jest źródłem prawdy. DAG generuje skrypt z&nbsp;DAG.yaml: 21 węzłów, 15 verified, 6 candidate; na slajdzie środek (warstwy 3–5, 10 węzłów: obliczenia, lematy techniczne, PROP-01…03) jest wycięty, żeby dało się przeczytać resztę. Niebieskie (THM-01: D(4) = 9; THM-02: klasyfikacja 24 permutacji; DEF-01, DEF-02, DEF-05, DEF-06) to sformułowania, które musi zaakceptować autor: wyniki główne i&nbsp;definicje, na których stoją. Które wyniki są główne, decyduje autor (agent tylko proponuje). Dowody, także twierdzenia głównego (4 linijki), sprawdza Verifier. Wcześniej protokół kazał autorowi akceptować dowód twierdzenia głównego — przy czterech linijkach to nic nie wnosiło; człowiek jest potrzebny tam, gdzie Verifier nie pomoże: czy sformułowanie mówi to, co mamy na myśli (ℚ, stopień całkowity, supremum). Lektura dowodu: zalecana według ryzyka (tu PROP-02, kluczowa obstrukcja), nie jako warunek.
+
+Role (tu: Solver, Verifier, Literature Auditor, Experimenter). Verifier działa w&nbsp;izolowanej sesji (claude -p w&nbsp;pustym katalogu, tylko z&nbsp;pakietem kontekstu), nie naprawia po cichu argumentu; każdy raport idzie do workflow/reviews/. Literature Auditor sprawdza cytowane twierdzenia (Jung–van der Kulk) w&nbsp;tekstach źródłowych.
+
+Przykład z&nbsp;tej pracy: pierwsza kontrola LEM-01 (stopień złożenia) — werdykt „gap”: przypadek H = (0,0). Poprawka sformułowania (deg G, deg H ≥ 1), druga kontrola — „correct_with_minor_issues”, verified. Obie wersje raportu są w&nbsp;repo.
+
+Na dole unieważnianie. Tani błąd zostaje tani, bo zmiana jednego węzła automatycznie cofa status jego i&nbsp;zależnych — nie zostaje „verified” tylko dlatego, że poprzednia wersja była poprawna. Przy Lean robi to skrypt (check_formal) przez skrót sformułowania.
+:::
+
+<!-- Źródła: ../automorfizmy-m4-llm (workflow/DAG.yaml, DAG.svg skopiowany do img/dag-m4-llm.svg bez zmian, na slajdzie img/dag-m4-llm-wyciety.svg z&nbsp;narzedzia/wytnij_dag.py, workflow/reviews/LEM-01-verifier-v1.md i -v2.md, CLAUDE.md „Używane role”), framework/WORKFLOW.md sekcje 2, 5, 7. Stan na 22.11.2026 (commit e2fbfe0: bramka autora na sformułowaniach, THM-02 jako main). -->
+
+## Wysiłek ∝ trwałość
+
+::: trwalosc
+::: {.poziom .p1}
+[wynik roboczy]{.co}
+
+sprawdza: **Verifier (LLM)** w&nbsp;osobnej sesji
+
+[użytkownik: ogólny obraz, kierunek]{.ja}
+:::
+::: {.poziom .p2}
+[publikacja bez Leana]{.co}
+
+dowody sprawdza: **Verifier**, kluczowy czyta **użytkownik**
+
+[użytkownik: sformułowania + kluczowy dowód]{.ja}
+:::
+::: {.poziom .p3}
+[publikacja z&nbsp;Leanem]{.co}
+
+dowody sprawdza: **jądro Leana**
+
+[użytkownik: sformułowania w&nbsp;Lean]{.ja}
+:::
+:::
+
+::: {.trwalosc-puenta}
+Błąd w&nbsp;wyniku roboczym jest tani: większość i&nbsp;tak zostanie porzucona albo uogólniona
+:::
+
+::: notes
+[rdzeń] Odpowiedzialność jest jasna — decyduje człowiek. Problemem jest poprawność. Wyniki powstają bardzo szybko i&nbsp;wiele z&nbsp;nich jest tymczasowych; pełne przebijanie się przez każdy byłoby nieproporcjonalnym kosztem. Stąd zasada: wysiłek weryfikacji proporcjonalny do trwałości wyniku.
+
+Wynik roboczy w&nbsp;DAG: izolowany Verifier (czysty LLM, bez kontekstu, w&nbsp;którym wynik powstał). Ja nie śledzę detali, ale rozumiem całość na tyle, by nadawać kierunek. Publikacja: ostatecznie sprawdzam ja, ale tylko kluczowe, skompresowane wyniki — i&nbsp;po zmianie protokołu z&nbsp;22.11 wiem dokładnie, co: sformułowania wyników głównych i&nbsp;definicji pod nimi (niebieskie węzły z&nbsp;poprzedniego slajdu) plus dowód wskazany według ryzyka. Lean: zamiast Verifiera LLM; zostaje mi sformułowanie (wraca w&nbsp;ostatniej części).
+
+Na dole: tani błąd zostaje tani, bo unieważnianie zależnych węzłów cofa wszystko, co na błędnym wyniku stało.
+:::
+
+<!-- Źródło: ../math_agentic_workflow/notes/verification-rationale.md (14.11.2026), tabela „Poziom / Kto weryfikuje / Co musi wiedzieć człowiek”; wiersz „publikacja” uzupełniony o bramkę autora na sformułowaniach (framework 10d34ed, 22.11.2026). -->
+
+## Wiele sit i ich granice
+
+::: sita-granice
+::: sita-kol
+[sita]{.naglowek}
+
+[Verifier]{.sito} LEM-01: luka, poprawiona
+
+[sprzeczność]{.sito} „stopień 4 możliwy” vs „wykluczony”
+
+[kolejny przebieg]{.sito} niezależna parametryzacja
+
+[obliczenie]{.sito} jawne F nad ℚ(√94), nie nad&nbsp;ℚ
+
+[człowiek]{.sito} sformułowania
+:::
+::: granice-kol
+[granice]{.naglowek}
+
+**wspólne ślepe plamki:** Verifier i&nbsp;Solver to często ten sam model
+
+**brak arbitra:** człowiek kontra model to zdanie przeciw zdaniu
+
+**asymetria tempa:** tysiące stron w&nbsp;pracach wygenerowanych w&nbsp;ostatnich 3&nbsp;miesiącach
+:::
+:::
+
+::: notes
+[rdzeń] Weryfikacja to nie jednorazowy certyfikat, tylko wiele sit; każde łapie co innego.
+
+- Verifier: izolowany LLM; w&nbsp;pracy m4 znalazł lukę w&nbsp;LEM-01 (przypadek H = (0,0)), druga runda po poprawce.
+- Sprzeczność wyników: przykład z&nbsp;demo na kwadracie (październik). W&nbsp;15-minutowym teście wykonawca zgłosił dla wielostopnia (2,2) rozmaitość rozwiązań wymiaru 4 nad ℂ (HIPOTEZA: stopień 4 istnieje); wcześniejsza próba ten przypadek wykluczała. Rozbieżność była sygnałem.
+- Kolejny przebieg: w&nbsp;pełnej próbie planista zlecił drugą, niezależną parametryzację właśnie dlatego, że pierwsza była pojedynczym obliczeniem; obie wykluczyły (2,2) nad ℚ. „Wymiar 4” był artefaktem (przypuszczenie, niesprawdzone: brak warunku niezdegenerowania).
+- Obliczenie jako kontrola pozytywna: z&nbsp;punktów nad ℚ(√94) i&nbsp;nad ciałem sześciennym agent zbudował jawne F stopnia 4 z&nbsp;F(pᵢ) = qᵢ i&nbsp;stałym jakobianem — stopień 4 istnieje nad ℚ̄, ale nie nad ℚ; dwie próby znalazły te same ciała niezależnie.
+- Człowiek: tam, gdzie żadne z&nbsp;powyższych nie pomoże — czy twierdzimy to, co mamy na myśli.
+
+100% nieosiągalne, dla ludzi też nie; pytanie brzmi, czy sita razem są lepsze niż recenzent czytający dowód raz.
+
+Prawa kolumna: trzy słabości, których sita nie usuwają.
+
+- Ślepe plamki: izolacja kontekstu to nie niezależność epistemiczna — podobne modele robią podobne błędy. Łagodzi to zmiana modelu Verifiera; ludzie też mają ślepe plamki, choć może bardziej zróżnicowane.
+- Brak arbitra: rozbieżność człowiek–model nie ma zewnętrznego rozjemcy poza ponownym, staranniejszym sprawdzeniem. Komu wierzyć, gdy model twierdzi, że dowód jest dobry, a ja mam wątpliwość — albo odwrotnie? (To pytanie z „Matematyki hurtem” w wykładzie z 23.10.)
+- Tempo: od września wygenerowano tysiące stron prac — Navier–Stokes (166 stron), 722 prace OpenAI (Tao do 15.10 przejrzał ok. 10), ETH. RH: pracy w&nbsp;prozie nie ma w&nbsp;ogóle, tylko Lean (17 mln linii, nikt ich nie czyta); „250 000+ stron” z&nbsp;noty Alpögego było żartem — dziś trudno odróżnić żart od rzeczywistości. Zastrzeżenie: przy 722 pracach tempo to nie jedyny powód — przejrzenie nie daje publikacji, a ogólne nastawienie jest „to pewnie działa”; zapewne zajmą się nimi seminaria i doktoraty. Dobre pytanie do dyskusji: kto i z jaką motywacją sprawdza wyniki maszyn? Wąskim gardłem jest weryfikacja, nie znajdowanie. Stąd Lean: przesuwa pracę człowieka na sformułowania — następna część.
+
+:::
+
+<!-- Źródła: ../AI_math/przygotowania-demo.md (druga próba w pracy, pełna próba 16.10, próba generalna 22.10: (2,2), wymiar 4, ℚ(√94)); ../automorfizmy-m4-llm/workflow/reviews/LEM-01-verifier-v1.md; ../math_agentic_workflow/notes/verification-rationale.md („Co w praktyce wyłapuje błędy”). -->
+<!-- Źródła: ../math_agentic_workflow/notes/verification-rationale.md („Znane słabości”); RH 250 000+ stron: alpo.ge/remark.pdf (przypis 2; bez zmian 26.11.2026) — żart według wpisu Alpögego na X (informacja autora wykładu, wpisu nie sprawdzano); „tysiące stron”: szacunek z liczby prac (722 + Navier–Stokes 166 stron + ETH), łącznej liczby stron nie liczono; Tao ok. 10 prac do 15.10.2026 — relacje prasowe (tech-insider.org), tylko w notatkach. -->
+
+# Lean i mathlib {background-color="#1f4e79"}
+
+## Czym jest Lean
+
+::: lean-schemat
+::: lean-kod
+<pre class="kod"><span class="kom">/-- THM-03: D(4) = 9 = (4 − 1)². -/</span>
+theorem thm_main (<span class="zal">H : JvdkFM</span>) : D 4 = 9 := by
+  apply le_antisymm
+  · refine iSup_le fun p => iSup_le fun q =>
+      iSup_le fun ⟨hp, hq⟩ => ?_
+    obtain ⟨F, hF, hext, hdeg⟩ :=
+      rodak 4 (by norm_num) p q hp hq
+    ...
+  · ...
+    exact_mod_cast thm_lower H F hF hext</pre>
+
+[praca m4, wersja z&nbsp;Leanem: `AutM4/Main.lean`]{.przyg}
+:::
+::: lean-opis
+**język** dowodów: twierdzenie i&nbsp;dowód zapisane tak dokładnie, że program sprawdza każdy krok
+
+**mathlib**: wspólna biblioteka definicji i&nbsp;twierdzeń
+
+**agent** pisze Leana; użytkownik czyta tylko sformułowania
+
+[`lake build`: bez błędów]{.ok}
+:::
+:::
+
+::: notes
+[rdzeń] Lean to asystent dowodzenia: małe jądro (kernel) sprawdza każdy krok dowodu; reszta — taktyki, automatyzacja, agenci — może się mylić, jądro nie przepuści błędu. mathlib: wspólna, rosnąca biblioteka matematyki w&nbsp;Leanie; z&nbsp;niej biorą się definicje (wielomiany, przestrzenie liniowe, supremum).
+
+Na slajdzie prawdziwe twierdzenie z&nbsp;wersji m4 z&nbsp;Leanem: D(4) = 9. Dowód skrócony („...”); całość ok. 10 linii, cała formalizacja ok. 1000 linii, pisał ją agent (autoformalizacja). W&nbsp;moim workflow `check_formal` pilnuje, że każdy węzeł DAG ma w&nbsp;Leanie odpowiadającą deklarację, a zmiana sformułowania unieważnia przegląd (skrót sformułowania).
+
+Zwrócić uwagę na `H : JvdkFM` — to założenie: twierdzenie Junga–van der Kulka i&nbsp;wzór Friedlanda–Milnora nie są udowodnione w&nbsp;Leanie, tylko przyjęte jako hipoteza (pole interfejsu, EXT-01). Ich prawdziwość opiera się na audycie literatury, nie na Leanie. To wraca na następnych slajdach: Lean sprawdza dowód, ale nie to, czy założenia i&nbsp;sformułowania są tym, co mamy na myśli.
+:::
+
+<!-- Źródło: ../automorfizmy-m4-lean/lean/AutM4/Main.lean (thm_main, wiersze 33–43; na slajdzie wiersze 2 i 3 dowodu oraz środek drugiej gałęzi skrócone „...”, łamanie wierszy dla szerokości), AutM4/Hyp.lean (JvdkFM = EXT-01), ok. 1058 linii w lean/AutM4*. lake build OK wg sesji automorfizmy-m4-lean 22.11.2026 (po zmianie bramki). -->
+
+## mathlib
+
+::: mathlib-liczby
+::: stat
+[2,3 mln]{.liczba}
+
+[linii]{.opis}
+:::
+::: stat
+[191 tys.]{.liczba}
+
+[twierdzeń]{.opis}
+:::
+::: stat
+[68 tys.]{.liczba}
+
+[definicji]{.opis}
+:::
+:::
+
+::: mathlib-pokrycie
+::: {.krok .wnosi}
+[jest]{.etykieta}
+
+wymiar Krulla, głębokość, Nullstellensatz, wielomian Hilberta, dzielenie z&nbsp;resztą względem porządku jednomianowego
+:::
+::: {.krok .nie-wnosi}
+[nie znaleziono]{.etykieta}
+
+algorytmu Buchbergera, liczby Milnora i&nbsp;Tjurina, pierścieni Cohena–Macaulaya
+:::
+:::
+
+::: mathlib-stopka
+wersja z&nbsp;26.10.2026, przypięta w&nbsp;pracy m4; policzone `grep`em
+:::
+
+::: notes
+[rdzeń] mathlib to jedna, wspólna biblioteka matematyki w&nbsp;Leanie, rozwijana przez społeczność; każde twierdzenie przechodzi recenzję i&nbsp;sprawdzenie przez jądro. Z&nbsp;niej biorą się definicje, na których stoją nasze sformułowania (wielomiany, stopień całkowity, supremum, funkcja dzeta w&nbsp;RH).
+
+Liczby: wersja z&nbsp;26.10.2026 (przypięta w&nbsp;m4-lean): 8661 plików, 2,35 mln linii, ok. 191 tys. deklaracji theorem/lemma, ok. 68 tys. def/structure/class/instance (zliczenie wyrażeniem regularnym — rząd wielkości, nie dokładna statystyka). Największe działy: analiza (253 tys. linii), teoria pierścieni (193 tys.), teoria liczb (77 tys.), geometria algebraiczna (50 tys.), rozmaitości (34 tys.).
+
+Dla tej sali: algebra przemienna jest dobrze pokryta (wymiar Krulla, głębokość, Nullstellensatz, wielomian Hilberta; porządki jednomianowe i&nbsp;algorytm dzielenia — Chambert-Loir). Nie znalazłem algorytmu Buchbergera, liczby Milnora ani Tjurina, pierścieni Cohena–Macaulaya (pojawiają się tylko w&nbsp;bibliografii pliku o głębokości). Czego nie ma, agent musi zbudować — i&nbsp;wtedy sformułowania nowych definicji trzeba przeczytać szczególnie uważnie.
+:::
+
+<!-- Źródło: ../automorfizmy-m4-lean/lean/.lake/packages/mathlib (commit 9bdd0bc71a, 26.10.2026); find/wc/grep 23.11.2026. „Nie znalazłem” = brak nazw Buchberger, Tjurina, CohenMacaulay/Cohen–Macaulay poza bibliografią (Mathlib/RingTheory/Depth/Basic.lean), Milnor tylko jako Milnor–Moore. Dzielenie: Mathlib/RingTheory/MvPolynomial/Groebner.lean. -->
+
+## Co Lean wnosi
+
+::: wnosi-nie
+::: {.krok .wnosi}
+[wnosi]{.etykieta}
+
+**inny model błędu:** sprawdza jądro, nie kolejny LLM
+
+**koszt nie rośnie z&nbsp;długością:** RH, 17 mln linii, sprawdzone w&nbsp;dobę
+
+**jawne założenia:** `H : JvdkFM` widać w&nbsp;sformułowaniu
+:::
+::: {.krok .nie-wnosi}
+[nie wnosi]{.etykieta}
+
+**sformułowania:** Navier–Stokes, Lean ≠ praca
+
+**rachunki:** bazy Gröbnera z&nbsp;demo w&nbsp;praktyce poza zasięgiem
+
+**pokrycie mathliba:** czego nie ma, trzeba zbudować
+:::
+:::
+
+::: notes
+[rdzeń] Wnosi: (1) niezależny model błędu — jądro Leana to mały program, nie LLM, więc znika problem wspólnych ślepych plamek Verifiera i Solvera; (2) koszt sprawdzenia praktycznie nie rośnie z długością dowodu — RH: 17 mln linii, jądro Leana i kilka niezależnych programów w ciągu doby (22.11 część kontroli była jeszcze w toku — przed wykładem sprawdzić stan); (3) jawne założenia — hipoteza Junga–van der Kulka stoi w sygnaturze twierdzenia, nie da się jej „przemycić”; do tego trwałość i składalność (wynik może być użyty dalej). Nie wnosi: (1) nie sprawdza, czy sformułowanie mówi to, co praca (Navier–Stokes, lemat 8.6); (2) kroki obliczeniowe — bazy Gröbnera z demo nie mają w praktyce certyfikatu w Leanie; (3) czego nie ma w mathlibie, trzeba zbudować (geometria różniczkowa — za chwilę); (4) koszt formalizacji.
+
+Moja odpowiedź: przy wynikach roboczych LLM + obliczenia w praktyce wystarczają. Lean jest wart swojej ceny, gdy dowód jest długi, ma być ponownie użyty albo nikt z ludzi nie przeczyta detali. Pytanie otwarte: większa pewność czy większa skuteczność? (mało własnego doświadczenia).
+:::
+
+
+<!-- Źródła: RH — leanprover-community blog (21.11) i math.mit.edu/~drew/grh (część kontroli jeszcze w toku 22.11); Navier–Stokes — arXiv 2610.08144; JvdkFM — ../automorfizmy-m4-lean/lean/AutM4/Hyp.lean. -->
+
+## Zaufanie przechodzi na sformułowanie
+
+::: zaufanie
+::: zaufanie-czytam
+[to czyta użytkownik (mathlib + `Main.lean`)]{.naglowek}
+
+<pre class="kod">def RiemannHypothesis : Prop :=
+  ∀ (s : ℂ) (_ : riemannZeta s = 0)
+    (_ : ¬∃ n : ℕ, s = -2 * (n + 1))
+    (_ : <span class="zal">s ≠ 1</span>), s.re = 1 / 2
+
+theorem riemannHypothesis :
+    RiemannHypothesis := rhOfAll</pre>
+:::
+::: zaufanie-nie
+[tego nie czyta nikt]{.naglowek}
+
+[17 mln]{.liczba}
+
+linii dowodu, 175&nbsp;187 modułów; sprawdza jądro Leana i&nbsp;kilka niezależnych programów
+:::
+:::
+
+::: {.zaufanie-puenta}
+Navier–Stokes: dowód w&nbsp;Leanie przeszedł, ale twierdzenie w&nbsp;Leanie nie było tym z&nbsp;pracy
+:::
+
+::: notes
+[rdzeń] Hipoteza Riemanna z&nbsp;20–21.11 (archiwum Alpögego, mam je lokalnie; sumy kontrolne zgodne z&nbsp;raportem Sutherlanda). Cały dowód to 17 mln linii; to, co trzeba przeczytać, to kilka linii: definicja z&nbsp;mathliba i&nbsp;jedna linia w&nbsp;Main.lean, która mówi, że twierdzenie jest dokładnie tą definicją. Do tego aksjomaty (tylko trzy standardowe) i&nbsp;to, że definicje mathliba (riemannZeta) są tym, czym mają być — jak pisze Sutherland: wynik „relies on those kernels and on Mathlib's definitions being what they are intended to be”.
+
+Statement Review w&nbsp;miniaturze: dlaczego „s ≠ 1”? Bo w&nbsp;mathlibie riemannZeta jest zdefiniowana wszędzie, także w&nbsp;biegunie, i&nbsp;riemannZeta 1 = (γ − log 4π)/2 — wartość umowna. Takie rzeczy trzeba umieć przeczytać; nowa bariera. Sam się tego uczę.
+
+Na dole kontrprzykład: Navier–Stokes (OpenAI, IX 2026): Lean przyjął dowód, ale sformułowanie w&nbsp;Leanie nie odpowiadało pracy (Bastounis–Circelli–Hansen, lemat 8.6). Lean gwarantuje zgodność dowodu z&nbsp;zapisem, nie zapisu z&nbsp;intencją.
+
+Zakres RH: w&nbsp;Main.lean jeszcze cztery twierdzenia o&nbsp;funkcjach L Dirichleta (GRH tylko dla nich, nie ogólne GRH).
+:::
+
+<!-- Źródła: ../RH/lean.tar.gz.part01–14 (sha256 9631b4f0…49c7fc, zgodne z math.mit.edu/~drew/grh), lean/src/Main.lean (theorem riemannHypothesis : RiemannHypothesis := rhOfAll); definicja RiemannHypothesis z Mathlib/NumberTheory/LSeries/RiemannZeta.lean (wersja w m4-lean, 26.10.2026; archiwum RH przypina mathlib 0df444a3 — tekst definicji do potwierdzenia w tej wersji); riemannZeta_one: Mathlib/NumberTheory/Harmonic/ZetaAsymp.lean. 17 mln linii: oświadczenie Lean FRO (21.11); 175 187 modułów: Sutherland. Navier–Stokes: arXiv 2610.08144. -->
+
+## Dwa warianty
+
+::: dwa-warianty
+::: wariant
+[bez Leana]{.naglowek} [dowody sprawdza: Verifier (LLM) · użytkownik czyta: 6&nbsp;sformułowań + zalecany dowód PROP-02]{.kto}
+
+![](img/dag-m4-llm-wyciety.svg)
+:::
+::: wariant
+[z&nbsp;Leanem]{.naglowek} [dowody sprawdza: jądro Leana · użytkownik czyta: 7&nbsp;sformułowań w&nbsp;Leanie, w&nbsp;tym EXT-01 (przyjęte bez dowodu)]{.kto}
+
+![](img/dag-m4-lean-wyciety.svg)
+:::
+:::
+
+::: notes
+[opcja] Ta sama praca (D(4) = 9) w&nbsp;dwóch wersjach. Niebieskie węzły: to, co czeka na mnie — w&nbsp;obu przypadkach sformułowania, nie dowody.
+
+Bez Leana: 21 węzłów; dowody sprawdza izolowany Verifier, obliczenia — dwa niezależne skrypty. Na mnie: wyniki główne (D(4) = 9 i&nbsp;klasyfikacja 24 permutacji) i&nbsp;definicje pod nimi; do tego zalecana lektura dowodu PROP-02 (kluczowa obstrukcja).
+
+Z&nbsp;Leanem: 15 węzłów, przy każdym znaczek Lean (✓ dowód, ✓* dowód względem przyjętych założeń, ? samo sformułowanie, ax pole interfejsu). Na slajdzie w&nbsp;obu grafach wycięty środek: bez Leana warstwy 3–5 (10 węzłów), z&nbsp;Leanem warstwa 3 (LEM-02); zostają definicje i&nbsp;twierdzenia, czyli to, co czeka na mnie. Dowody sprawdza `lake build`. Na mnie: sformułowania w&nbsp;Leanie — definicje, twierdzenia główne i&nbsp;EXT-01: twierdzenie Junga–van der Kulka z&nbsp;wzorem Friedlanda–Milnora, przyjęte jako założenie (`H : JvdkFM` ze slajdu „Czym jest Lean”). Lean usuwa lekturę dowodów, ale dokłada czytanie definicji w&nbsp;Leanie i&nbsp;założeń przyjętych bez dowodu.
+
+Wersja z&nbsp;Leanem dowodzi mniej (tylko σ₀, bez klasyfikacji wszystkich permutacji) — formalizacja kosztuje.
+:::
+
+<!-- Źródła: ../automorfizmy-m4-llm (e2fbfe0) i ../automorfizmy-m4-lean (3af453c), workflow/DAG.svg skopiowane bez zmian do img/dag-m4-llm.svg i img/dag-m4-lean.svg, na slajdzie img/dag-m4-llm-wyciety.svg i img/dag-m4-lean-wyciety.svg z&nbsp;narzedzia/wytnij_dag.py; zbiory bramki autora wg sesji obu repo (22.11.2026): llm — THM-01, THM-02, DEF-01, DEF-02, DEF-05, DEF-06; lean — THM-01, THM-03, DEF-01…04, EXT-01. -->
+
+## Geometria różniczkowa w mathlibie
+
+::: gr-schemat
+::: gr-kod
+[rozmaitość w&nbsp;mathlibie zaczyna się od modelu:]{.naglowek}
+
+<pre class="kod">structure ModelWithCorners (𝕜 : Type*) ... (E : Type*)
+    ... (H : Type*) [TopologicalSpace H]
+    extends PartialEquiv H E where
+  source_eq : source = univ
+  convex_range' :
+    if h : IsRCLikeNormedField 𝕜 then
+      ... Convex ℝ (range toPartialEquiv)
+    else range toPartialEquiv = univ
+  nonempty_interior' : ...</pre>
+:::
+::: gr-pokrycie
+::: {.krok .wnosi}
+[jest]{.etykieta}
+
+rozmaitości z&nbsp;brzegiem, wiązki wektorowe, pola wektorowe, grupy Liego, metryka riemannowska, koneksja Levi-Civity
+:::
+::: {.krok .nie-wnosi}
+[nie znaleziono]{.etykieta}
+
+tensora krzywizny, form różniczkowych na rozmaitościach, kohomologii de Rhama
+:::
+:::
+:::
+
+::: notes
+[rdzeń] Dlaczego to pytanie: SageManifolds policzył skalar Kretschmanna w&nbsp;38 sekund (slajd „Kod”), ale w&nbsp;mathlibie nie znalazłem nawet tensora krzywizny Riemanna — gdybyśmy chcieli to sformalizować, agent musiałby go najpierw zbudować, a ja przeczytać jego definicję.
+
+Jest (wersja z&nbsp;26.10.2026): rozmaitości gładkie i&nbsp;z&nbsp;brzegiem (przez ModelWithCorners i&nbsp;ChartedSpace), odwzorowania gładkie, dyfeomorfizmy, immersje, zanurzenia, wiązka styczna, wiązki wektorowe i&nbsp;ich cięcia, pola wektorowe, krzywe całkowe, rozkład jedności, grupy Liego, metryka riemannowska, pochodna kowariantna, torsja i&nbsp;świeżo koneksja Levi-Civity. Nie znalazłem: tensora krzywizny, symboli Christoffela, form różniczkowych na rozmaitościach (są tylko na przestrzeniach liniowych), kohomologii de Rhama, twierdzenia Stokesa na rozmaitościach. Rozmaitości w&nbsp;mathlibie: ok. 34 tys. linii (dla porównania teoria pierścieni 193 tys.).
+
+ModelWithCorners: definicja daleka od podręcznika. Rozmaitość to przestrzeń z&nbsp;atlasem o&nbsp;wartościach w&nbsp;H plus „model” I : H → E (częściowa bijekcja na podzbiór wypukły z&nbsp;niepustym wnętrzem), który obsługuje naraz rozmaitości bez brzegu, z&nbsp;brzegiem i&nbsp;z&nbsp;narożnikami, nad ℝ i&nbsp;nad ℂ. To jest dokładnie ten rodzaj definicji, który w&nbsp;Statement Review trzeba umieć przeczytać — i&nbsp;nowa bariera wejścia dla matematyka.
+:::
+
+<!-- Źródło: ../automorfizmy-m4-lean/lean/.lake/packages/mathlib (9bdd0bc71a, 26.10.2026): Mathlib/Geometry/Manifold/IsManifold/Basic.lean (structure ModelWithCorners, wiersze 164–179; na slajdzie skrócone „...”), katalogi Geometry/Manifold/{Riemannian,VectorBundle/CovariantDerivative/{LeviCivita,Torsion}.lean, VectorField, IntegralCurve, Algebra (Lie)}; „nie znalazłem” = grep bez trafień: curvature, Christoffel, deRham w Geometry i Analysis; DifferentialForm tylko w Analysis/Calculus/DifferentialForm (przestrzenie liniowe). Stan sprawdzony 23.11.2026; przed wykładem można powtórzyć na nowszym mathlibie. -->
+
+## {.koniec}
+
+:::: {.columns}
+::: {.column width="55%"}
+![](img/hal9000-cryteria.svg){fig-alt="Rysunek oka HAL-a 9000 z filmu 2001: Odyseja kosmiczna" .hal}
+:::
+::: {.column width="45%"}
+![](img/qr-dyskusja.svg){.qr}
+
+::: adres
+github.com/rodakt/use_ai_in_math
+:::
+
+::: big
+Dziękuję!
+:::
+:::
+::::
+
+::: zrodla
+HAL 9000 (rysunek): Cryteria, Wikimedia Commons, CC BY 3.0
+:::
+
+::: notes
+[rdzeń] Oko HAL-a 9000 z&nbsp;*2001: Odysei kosmicznej* (Stanley Kubrick, 1968) — rysunek, nie kadr z&nbsp;filmu: Cryteria, Wikimedia Commons, CC BY 3.0 (`img/hal9000-cryteria.svg`, jak na wykładzie dla liceum). „Open the pod bay doors, HAL.” — „I'm sorry, Dave. I'm afraid I can't do that.”
+
+Kod QR prowadzi do repozytorium slajdów github.com/rodakt/use_ai_in_math; tam link do repozytorium demo (rodakt/demo-automorfizmy-kgr) z&nbsp;raportem PDF.
+
+Jeśli przebieg się skończył: otworzyć raport i&nbsp;pokazać, do jakiego stopnia doszli agenci (przełączyć wejście rzutnika). Pytań na slajdzie celowo nie ma.
+:::
+
+<!-- QR: https://github.com/rodakt/use_ai_in_math (segno, img/qr-dyskusja.svg) — migawka slajdów na GitHubie; README prowadzi do slajdów online (https://rodakt.github.io/use_ai_in_math/) i do repo demo rodakt/demo-automorfizmy-kgr (powstaje przy ./start.sh wyklad). -->

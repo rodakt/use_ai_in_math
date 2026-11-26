@@ -1,0 +1,176 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B",
+ "znane": {
+  "zdanie": "Twierdzenie Pitagorasa mówi, że w trójkącie prostokątnym suma kwadratów długości przyprostokątnych jest równa",
+  "tokeny": [
+   "Tw",
+   "ier",
+   "d",
+   "zenie",
+   " Pit",
+   "ag",
+   "or",
+   "asa",
+   " mówi",
+   ",",
+   " że",
+   " w",
+   " tr",
+   "ó",
+   "jk",
+   "ą",
+   "cie",
+   " prost",
+   "ok",
+   "ą",
+   "tn",
+   "ym",
+   " suma",
+   " kw",
+   "adr",
+   "at",
+   "ów",
+   " długo",
+   "ści",
+   " przy",
+   "pro",
+   "st",
+   "ok",
+   "ą",
+   "tn",
+   "ych",
+   " jest",
+   " równ",
+   "a"
+  ],
+  "nastepne": [
+   [
+    " kw",
+    0.9532
+   ],
+   [
+    " s",
+    0.0103
+   ],
+   [
+    " tr",
+    0.0029
+   ],
+   [
+    " długo",
+    0.0024
+   ],
+   [
+    " sum",
+    0.0021
+   ]
+  ],
+  "entropia_bity": 0.56,
+  "dalej_zachlannie": [
+   [
+    " kw",
+    0.9532
+   ],
+   [
+    "adr",
+    0.9895
+   ],
+   [
+    "at",
+    0.7469
+   ],
+   [
+    "owi",
+    0.9981
+   ],
+   [
+    " długo",
+    0.9623
+   ],
+   [
+    "ści",
+    0.9982
+   ],
+   [
+    " przec",
+    0.7169
+   ],
+   [
+    "iw",
+    0.9946
+   ]
+  ]
+ },
+ "zmyslone": {
+  "zdanie": "Twierdzenie Kowalskiego o rozmaitościach udowodnił w 1987 roku",
+  "tokeny": [
+   "Tw",
+   "ier",
+   "d",
+   "zenie",
+   " K",
+   "ow",
+   "als",
+   "kiego",
+   " o",
+   " ro",
+   "zm",
+   "ait",
+   "ości",
+   "ach",
+   " ud",
+   "ow",
+   "od",
+   "ni",
+   "ł",
+   " w",
+   " ",
+   "1",
+   "9",
+   "8",
+   "7",
+   " roku"
+  ],
+  "nastepne": [
+   [
+    " J",
+    0.0495
+   ],
+   [
+    " Jan",
+    0.0494
+   ],
+   [
+    " w",
+    0.0412
+   ],
+   [
+    " W",
+    0.0325
+   ],
+   [
+    " Andr",
+    0.025
+   ]
+  ],
+  "entropia_bity": 8.43,
+  "dokonczenia": [
+   {
+    "ziarno": 0,
+    "tekst": " Zbigniew Kowalski.\nSzczeg"
+   },
+   {
+    "ziarno": 1,
+    "tekst": " Arnold Kowalski. Zauważał, i"
+   },
+   {
+    "ziarno": 2,
+    "tekst": " Antoni Kowalski (rys.‏ "
+   },
+   {
+    "ziarno": 3,
+    "tekst": " profesor Grzegorz Kowalski.\n\n=="
+   }
+  ]
+ }
+}
